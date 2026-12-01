@@ -453,3 +453,35 @@ body {
 
 .top-bar-actions { display: flex; align-items: center; gap: var(--space-2); }
 .top-bar-user { font-weight: 600; }
+
+/* ============================================================
+   Lists
+   ============================================================ */
+
+.card-button { width: 100%; font: inherit; color: inherit; text-align: left; }
+.card-list { color: var(--muted); margin-left: var(--space-2); }
+
+.form-field select {
+  font: inherit;
+  padding: var(--space-2) var(--space-3);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--card);
+}
+
+/* ============================================================
+   Sharing
+   ============================================================ */
+
+.list-row-main { display: flex; align-items: center; gap: var(--space-2); }
+.list-row-main .card { flex: 1; margin-bottom: 0; }
+.list-row { margin-bottom: var(--space-2); }
+.share-box {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  padding: var(--space-4);
+  margin-top: var(--space-2);
+}
+.member-list { list-style: none; margin-top: var(--space-3); }
+.member-row { display: flex; justify-content: space-between; align-items: center; padding: var(--space-1) 0; }

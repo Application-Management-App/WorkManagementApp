@@ -1,0 +1,186 @@
+import Parse from "./parse.js";
+
+/**
+ * Turn a Parse List object into a plain object for React state.
+ *
+ * @param {Parse.Object} list
+ * @returns {{id: string, name: string}}
+ */
+function toPlainList(list) {
+  return { id: list.id, name: list.get("name") };
+}
+
+/**
+ * Fetch the lists the logged-in user owns, sorted by name.
+ *
+ * @returns {Promise<Array<{id: string, name: string}>>}
+ */
+export async function getMyLists() {
+  const query = new Parse.Query("List");
+  query.equalTo("owner", Parse.User.current());
+  query.ascending("name");
+  const results = await query.find();
+  return results.map(toPlainList);
+}
+
+/**
+ * Create a new list owned by the logged-in user.
+ * Like applications, only the owner may read and change it (ACL).
+ *
+ * @param {string} name - Name of the new list
+ * @returns {Promise<{id: string, name: string}>}
+ */
+export async function createList(name) {
+  const List = Parse.Object.extend("List");
+  const list = new List();
+  const owner = Parse.User.current();
+
+  list.set("name", name);
+  list.set("owner", owner);
+  list.setACL(new Parse.ACL(owner));
+
+  const saved = await list.save();
+  return toPlainList(saved);
+}
+
+/**
+ * The ACL an application (and its steps) in this list should have:
+ * the logged-in owner may read and change it, and everyone the list
+ * is shared with may read it. No list (Unsorted) means owner only.
+ * Parse does not pass ACLs down from a list, so we copy them ourselves.
+ *
+ * @param {string|null} listId - Parse ID of the list, or null for Unsorted
+ * @returns {Promise<Parse.ACL>}
+ */
+export async function aclForList(listId) {
+  const owner = Parse.User.current();
+  const acl = new Parse.ACL(owner);
+  if (!listId) return acl;
+
+  const list = await new Parse.Query("List").get(listId);
+  for (const [id, permission] of Object.entries(list.getACL().toJSON())) {
+    if (id !== owner.id && permission.read) acl.setReadAccess(id, true);
+  }
+  return acl;
+}
+
+/**
+ * Give every application in the list, and every step of those applications,
+ * the same readers as the list. Used after sharing and after stopping.
+ *
+ * @param {Parse.Object} list - The Parse List object
+ */
+async function syncListAccess(list) {
+  const acl = await aclForList(list.id);
+  const apps = await new Parse.Query("Application").equalTo("list", list).limit(1000).find();
+  const tasks = apps.length
+    ? await new Parse.Query("Task").containedIn("application", apps).limit(1000).find()
+    : [];
+  const objects = [...apps, ...tasks];
+  objects.forEach((obj) => obj.setACL(new Parse.ACL(acl.toJSON())));
+  await Parse.Object.saveAll(objects);
+}
+
+/**
+ * Share a list with another user, found by their exact username.
+ * Writes the fact twice, as in the course: a ListMember row (the data:
+ * who is a member) and read access in the ACLs (the security: what the
+ * server will hand them).
+ *
+ * @param {string} listId - Parse ID of the list to share
+ * @param {string} username - Exact username of the friend
+ */
+export async function shareList(listId, username) {
+  const me = Parse.User.current();
+  const name = username.trim();
+
+  const friend = await new Parse.Query(Parse.User).equalTo("username", name).first();
+  if (!friend) throw new Error(`There is no user called "${name}".`);
+  if (friend.id === me.id) throw new Error("You can't share a list with yourself.");
+
+  const list = await new Parse.Query("List").get(listId);
+  const existing = await new Parse.Query("ListMember")
+    .equalTo("list", list)
+    .equalTo("user", friend)
+    .first();
+  if (existing) throw new Error(`The list is already shared with ${name}.`);
+
+  // The membership row: both owner and friend may change it, so the friend could leave
+  const ListMember = Parse.Object.extend("ListMember");
+  const member = new ListMember();
+  member.set("list", list);
+  member.set("user", friend);
+  const memberAcl = new Parse.ACL(me);
+  memberAcl.setReadAccess(friend, true);
+  memberAcl.setWriteAccess(friend, true);
+  member.setACL(memberAcl);
+
+  // The friend may read the list, but not change it
+  const listAcl = list.getACL();
+  listAcl.setReadAccess(friend, true);
+  list.setACL(listAcl);
+
+  await Parse.Object.saveAll([member, list]);
+  await syncListAccess(list);
+}
+
+/**
+ * Stop sharing a list with one user: delete the membership row and
+ * take their read access away from the list, its applications and steps.
+ *
+ * @param {string} listId - Parse ID of the list
+ * @param {string} userId - Parse ID of the user to remove
+ */
+export async function stopSharing(listId, userId) {
+  const list = await new Parse.Query("List").get(listId);
+  const friend = Parse.User.createWithoutData(userId);
+
+  const members = await new Parse.Query("ListMember")
+    .equalTo("list", list)
+    .equalTo("user", friend)
+    .find();
+  await Parse.Object.destroyAll(members);
+
+  const listAcl = list.getACL();
+  listAcl.setReadAccess(userId, false);
+  list.setACL(listAcl);
+  await list.save();
+
+  await syncListAccess(list);
+}
+
+/**
+ * The users a list is shared with.
+ *
+ * @param {string} listId - Parse ID of the list
+ * @returns {Promise<Array<{userId: string, username: string}>>}
+ */
+export async function getMembers(listId) {
+  const list = Parse.Object.extend("List").createWithoutData(listId);
+  const rows = await new Parse.Query("ListMember").equalTo("list", list).include("user").find();
+  return rows.map((row) => ({
+    userId: row.get("user").id,
+    username: row.get("user").get("username"),
+  }));
+}
+
+/**
+ * The lists other users have shared with the logged-in user.
+ *
+ * @returns {Promise<Array<{id: string, name: string, ownerName: string}>>}
+ */
+export async function getSharedWithMe() {
+  const rows = await new Parse.Query("ListMember")
+    .equalTo("user", Parse.User.current())
+    .include("list")
+    .include("list.owner")
+    .find();
+  return rows
+    .map((row) => row.get("list"))
+    .filter((list) => list && list.get("name")) // skip lists we can no longer read
+    .map((list) => ({
+      id: list.id,
+      name: list.get("name"),
+      ownerName: list.get("owner")?.get("username") ?? "someone",
+    }));
+}

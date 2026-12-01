@@ -13,8 +13,10 @@ import { useState } from "react";
  * @param {Function} props.onSubmit - Called with form data on submission
  * @param {Function} props.onCancel - Called when the user cancels
  * @param {Function} [props.onBack] - Mobile back button handler
+ * @param {Array<Object>} [props.lists] - The user's lists, for the list picker
+ * @param {string|null} [props.defaultListId] - List preselected for a new application
  */
-export default function AddApplicationForm({ initialData, onSubmit, onCancel, onBack }) {
+export default function AddApplicationForm({ initialData, onSubmit, onCancel, onBack, lists = [], defaultListId = null }) {
   const isEditing = Boolean(initialData);
 
   const [companyName, setCompanyName] = useState(initialData?.companyName || "");
@@ -26,6 +28,10 @@ export default function AddApplicationForm({ initialData, onSubmit, onCancel, on
       : ""
   );
   const [notes, setNotes] = useState(initialData?.notes || "");
+  // "" stands for Unsorted (no list) in the select
+  const [listId, setListId] = useState(
+    (isEditing ? initialData.listId : defaultListId) || ""
+  );
 
   /** Validates required fields and calls onSubmit with trimmed data */
   function handleSubmit(e) {
@@ -39,6 +45,7 @@ export default function AddApplicationForm({ initialData, onSubmit, onCancel, on
       url: url.trim(),
       deadline: deadline || null,
       notes: notes.trim(),
+      listId: listId || null,
     });
   }
 
@@ -68,6 +75,18 @@ export default function AddApplicationForm({ initialData, onSubmit, onCancel, on
             placeholder="e.g. Google"
             required
           />
+        </div>
+
+        <div className="form-field">
+          <label htmlFor="list">List</label>
+          <select id="list" value={listId} onChange={(e) => setListId(e.target.value)}>
+            <option value="">Unsorted</option>
+            {lists.map((list) => (
+              <option key={list.id} value={list.id}>
+                {list.name}
+              </option>
+            ))}
+          </select>
         </div>
 
         <div className="form-field">
