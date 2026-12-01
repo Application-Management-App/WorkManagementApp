@@ -13,6 +13,7 @@ export async function getApplications() {
   const query = new Parse.Query(Application);
 
   query.equalTo("owner", Parse.User.current());
+  query.include("list"); // also fetch the list each application points to, for its name
   query.descending("createdAt");
 
   const results = await query.find();
@@ -27,7 +28,23 @@ export async function getApplications() {
     status: app.get("status"),
     notes: app.get("notes"),
     followUpDate: app.get("followUpDate"),
+    listId: app.get("list")?.id ?? null,
+    listName: app.get("list")?.get("name") ?? null,
   }));
+}
+
+/**
+ * Point an application at a list, or at no list ("Unsorted").
+ *
+ * @param {Parse.Object} application - The Parse application object
+ * @param {string|null} listId - Parse ID of the list, or null for Unsorted
+ */
+function setList(application, listId) {
+  if (listId) {
+    application.set("list", Parse.Object.extend("List").createWithoutData(listId));
+  } else {
+    application.unset("list");
+  }
 }
 
 /**
@@ -47,7 +64,10 @@ export async function createApplication(data) {
   application.set("companyName", data.companyName);
   application.set("jobTitle", data.jobTitle || "");
   application.set("url", data.url || "");
+  application.set("notes", data.notes || "");
+  if (data.deadline) application.set("deadline", new Date(data.deadline));
   application.set("status", "saved");
+  setList(application, data.listId);
 
   // The logged-in user owns the application, and its ACL lets only them
   // read and change it. Sharing a list later adds read access for others.
@@ -112,10 +132,12 @@ export async function updateApplication(applicationId, data) {
   if (data.jobTitle !== undefined) application.set("jobTitle", data.jobTitle);
   if (data.url !== undefined) application.set("url", data.url);
   if (data.notes !== undefined) application.set("notes", data.notes);
+  if (data.listId !== undefined) setList(application, data.listId);
 
   if (data.deadline !== undefined) {
     if (data.deadline) {
-      application.set("deadline", data.deadline);
+      // The form gives "2026-12-15" as text; the database column is a Date
+      application.set("deadline", new Date(data.deadline));
     } else {
       application.unset("deadline");
     }

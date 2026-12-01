@@ -18,6 +18,8 @@ import ApplicationCard from "../components/ApplicationCard.jsx";
 import ReminderCard from "../components/ReminderCard.jsx";
 import DetailPanel from "../components/DetailPanel.jsx";
 import AddApplicationForm from "../components/AddApplicationForm.jsx";
+import ListsPanel from "../components/ListsPanel.jsx";
+import { getMyLists, createList } from "../services/listService.js";
 
 /**
  * Main dashboard page — the single top-level page component.
@@ -36,6 +38,10 @@ export default function DashboardPage({ user, onLogout }) {
   const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
   const [showAddForm, setShowAddForm] = useState(false);
   const [editingApp, setEditingApp] = useState(null);
+  const [lists, setLists] = useState([]);
+  const [showLists, setShowLists] = useState(false);
+  // Which applications the start screen shows: null = all, "unsorted", or a list id
+  const [activeListId, setActiveListId] = useState(null);
 
   /**
    * Collect the first incomplete task per application for the reminders list.
@@ -72,6 +78,7 @@ export default function DashboardPage({ user, onLogout }) {
       try {
         const apps = await getApplications();
         setApplications(apps);
+        setLists(await getMyLists());
         await refreshReminders(apps);
         if (apps.length > 0) {
           setSelectedApp(apps[0]);
@@ -303,6 +310,28 @@ export default function DashboardPage({ user, onLogout }) {
     }
   }
 
+  /**
+   * Create a new list and reload the user's lists.
+   * Errors are passed on, so ListsPanel can show them.
+   *
+   * @param {string} name - Name of the new list
+   */
+  async function handleCreateList(name) {
+    await createList(name);
+    setLists(await getMyLists());
+  }
+
+  /**
+   * Show one list on the start screen (or all, or Unsorted)
+   * and close the "My lists" screen.
+   *
+   * @param {string|null} listId - List id, "unsorted", or null for all
+   */
+  function handleOpenList(listId) {
+    setActiveListId(listId);
+    setShowLists(false);
+  }
+
   /** Cancel the add form and close it on mobile */
   function handleFormCancel() {
     setShowAddForm(false);
@@ -314,6 +343,8 @@ export default function DashboardPage({ user, onLogout }) {
   if (showAddForm) {
     rightPanel = (
       <AddApplicationForm
+        lists={lists}
+        defaultListId={activeListId === "unsorted" ? null : activeListId}
         onSubmit={handleFormSubmit}
         onCancel={handleFormCancel}
         onBack={handleMobileBack}
@@ -322,6 +353,7 @@ export default function DashboardPage({ user, onLogout }) {
   } else if (editingApp) {
     rightPanel = (
       <AddApplicationForm
+        lists={lists}
         initialData={editingApp}
         onSubmit={handleEditSubmit}
         onCancel={handleEditCancel}
@@ -344,11 +376,28 @@ export default function DashboardPage({ user, onLogout }) {
     );
   }
 
+  // Applications shown on the start screen, depending on the opened list
+  const visibleApps =
+    activeListId === null
+      ? applications
+      : activeListId === "unsorted"
+        ? applications.filter((app) => app.listId === null)
+        : applications.filter((app) => app.listId === activeListId);
+
+  const title =
+    activeListId === null
+      ? "All applications"
+      : activeListId === "unsorted"
+        ? "Unsorted"
+        : lists.find((list) => list.id === activeListId)?.name ?? "List";
+
   return (
     <div className={`page-layout${mobileDetailOpen ? " mobile-detail-open" : ""}`}>
       <div className="header-band">
         <nav className="top-bar">
-          <button className="btn btn-secondary">My lists ›</button>
+          <button className="btn btn-secondary" onClick={() => setShowLists(true)}>
+            My lists ›
+          </button>
           <div className="top-bar-actions">
             <span className="top-bar-user">{user.username}</span>
             <button className="btn btn-secondary">Settings</button>
@@ -357,9 +406,23 @@ export default function DashboardPage({ user, onLogout }) {
         </nav>
       </div>
       <div className="dashboard-container">
+        {showLists ? (
+          <ListsPanel
+            lists={lists}
+            applications={applications}
+            onOpen={handleOpenList}
+            onCreate={handleCreateList}
+            onBack={() => setShowLists(false)}
+          />
+        ) : (
         <main className="dashboard">
+          {activeListId !== null && (
+            <button className="ghost-btn" onClick={() => setActiveListId(null)}>
+              ‹ All applications
+            </button>
+          )}
           <div className="dashboard-header">
-            <h2>All applications</h2>
+            <h2>{title}</h2>
             <button className="btn btn-primary btn-add" onClick={handleAddClick}>+ Add</button>
           </div>
           <h3>Reminders</h3>
@@ -371,7 +434,7 @@ export default function DashboardPage({ user, onLogout }) {
             ))
           )}
           <h3>Applications</h3>
-          {applications.map((app) => (
+          {visibleApps.map((app) => (
             <ApplicationCard
               key={app.id}
               application={app}
@@ -380,6 +443,7 @@ export default function DashboardPage({ user, onLogout }) {
             />
           ))}
         </main>
+        )}
         {rightPanel}
       </div>
     </div>

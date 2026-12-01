@@ -18,7 +18,10 @@ export default function ApplicationCard({ application, isSelected, onSelect }) {
     >
       <div>
         <h4>{application.companyName}</h4>
-        <p>{application.jobTitle}</p>
+        <p>
+          {application.jobTitle}{" "}
+          <span className="card-list">{application.listName || "Unsorted"}</span>
+        </p>
       </div>
       <div className="card-right">
         <span className={`status-tag ${statusClass}`}>{application.status}</span>
