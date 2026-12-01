@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import {
   getApplications,
+  getApplicationsInList,
   createApplication,
   updateApplication,
   updateApplicationStatus,
@@ -19,7 +20,7 @@ import ReminderCard from "../components/ReminderCard.jsx";
 import DetailPanel from "../components/DetailPanel.jsx";
 import AddApplicationForm from "../components/AddApplicationForm.jsx";
 import ListsPanel from "../components/ListsPanel.jsx";
-import { getMyLists, createList } from "../services/listService.js";
+import { getMyLists, createList, getSharedWithMe } from "../services/listService.js";
 
 /**
  * Main dashboard page — the single top-level page component.
@@ -42,6 +43,10 @@ export default function DashboardPage({ user, onLogout }) {
   const [showLists, setShowLists] = useState(false);
   // Which applications the start screen shows: null = all, "unsorted", or a list id
   const [activeListId, setActiveListId] = useState(null);
+  const [sharedLists, setSharedLists] = useState([]);
+  // A list someone shared with me that is open right now (view only), or null
+  const [sharedList, setSharedList] = useState(null);
+  const [sharedApps, setSharedApps] = useState([]);
 
   /**
    * Collect the first incomplete task per application for the reminders list.
@@ -79,6 +84,7 @@ export default function DashboardPage({ user, onLogout }) {
         const apps = await getApplications();
         setApplications(apps);
         setLists(await getMyLists());
+        setSharedLists(await getSharedWithMe());
         await refreshReminders(apps);
         if (apps.length > 0) {
           setSelectedApp(apps[0]);
@@ -90,6 +96,62 @@ export default function DashboardPage({ user, onLogout }) {
     }
     init();
   }, []);
+
+  /**
+   * Load everything again from the server, so changes another user made
+   * (for example in a shared list) show up. Keeps the current selection.
+   */
+  async function handleRefresh() {
+    try {
+      const apps = await getApplications();
+      setApplications(apps);
+      setLists(await getMyLists());
+      const shared = await getSharedWithMe();
+      setSharedLists(shared);
+      await refreshReminders(apps);
+      if (sharedList) {
+        if (shared.some((list) => list.id === sharedList.id)) {
+          setSharedApps(await getApplicationsInList(sharedList.id));
+        } else {
+          // The owner stopped sharing: leave the list instead of showing it empty
+          handleLeaveShared();
+          return;
+        }
+      }
+      if (selectedApp) await refreshSelectedTasks(selectedApp.id);
+    } catch (err) {
+      console.error("Failed to refresh:", err);
+    }
+  }
+
+  /**
+   * Open a list someone shared with me, view only.
+   *
+   * @param {{id: string, name: string, ownerName: string}} list
+   */
+  async function handleOpenShared(list) {
+    try {
+      const apps = await getApplicationsInList(list.id);
+      setSharedList(list);
+      setSharedApps(apps);
+      setActiveListId(null);
+      setShowLists(false);
+      setShowAddForm(false);
+      setEditingApp(null);
+      setSelectedApp(apps[0] ?? null);
+      setSelectedTasks(apps[0] ? await getTasksByApplication(apps[0].id) : []);
+    } catch (err) {
+      console.error("Failed to open shared list:", err);
+    }
+  }
+
+  /** Leave a shared list and go back to my own applications */
+  function handleLeaveShared() {
+    setSharedList(null);
+    setSharedApps([]);
+    setSelectedApp(null);
+    setSelectedTasks([]);
+  }
 
   /**
    * Select an application: close the add form, load its tasks,
@@ -372,20 +434,23 @@ export default function DashboardPage({ user, onLogout }) {
         onEdit={handleEditClick}
         onDeleteApplication={handleDeleteApplication}
         onBack={handleMobileBack}
+        readOnly={sharedList !== null}
       />
     );
   }
 
   // Applications shown on the start screen, depending on the opened list
-  const visibleApps =
-    activeListId === null
+  const visibleApps = sharedList
+    ? sharedApps
+    : activeListId === null
       ? applications
       : activeListId === "unsorted"
         ? applications.filter((app) => app.listId === null)
         : applications.filter((app) => app.listId === activeListId);
 
-  const title =
-    activeListId === null
+  const title = sharedList
+    ? sharedList.name
+    : activeListId === null
       ? "All applications"
       : activeListId === "unsorted"
         ? "Unsorted"
@@ -400,6 +465,7 @@ export default function DashboardPage({ user, onLogout }) {
           </button>
           <div className="top-bar-actions">
             <span className="top-bar-user">{user.username}</span>
+            <button className="btn btn-secondary" onClick={handleRefresh}>Refresh</button>
             <button className="btn btn-secondary">Settings</button>
             <button className="btn btn-secondary" onClick={onLogout}>Log out</button>
           </div>
@@ -413,25 +479,38 @@ export default function DashboardPage({ user, onLogout }) {
             onOpen={handleOpenList}
             onCreate={handleCreateList}
             onBack={() => setShowLists(false)}
+            sharedLists={sharedLists}
+            onOpenShared={handleOpenShared}
           />
         ) : (
         <main className="dashboard">
-          {activeListId !== null && (
-            <button className="ghost-btn" onClick={() => setActiveListId(null)}>
+          {(activeListId !== null || sharedList) && (
+            <button
+              className="ghost-btn"
+              onClick={sharedList ? handleLeaveShared : () => setActiveListId(null)}
+            >
               ‹ All applications
             </button>
           )}
           <div className="dashboard-header">
             <h2>{title}</h2>
-            <button className="btn btn-primary btn-add" onClick={handleAddClick}>+ Add</button>
+            {!sharedList && (
+              <button className="btn btn-primary btn-add" onClick={handleAddClick}>+ Add</button>
+            )}
           </div>
-          <h3>Reminders</h3>
-          {reminders.length === 0 ? (
-            <p className="detail-muted">No open tasks</p>
+          {sharedList ? (
+            <p className="detail-muted">Shared by {sharedList.ownerName}. You can look, but not change anything.</p>
           ) : (
-            reminders.map((task) => (
-              <ReminderCard key={task.id} task={task} />
-            ))
+            <>
+              <h3>Reminders</h3>
+              {reminders.length === 0 ? (
+                <p className="detail-muted">No open tasks</p>
+              ) : (
+                reminders.map((task) => (
+                  <ReminderCard key={task.id} task={task} />
+                ))
+              )}
+            </>
           )}
           <h3>Applications</h3>
           {visibleApps.map((app) => (

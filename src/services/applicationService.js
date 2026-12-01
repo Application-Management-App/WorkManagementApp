@@ -1,4 +1,5 @@
 import Parse from "./parse.js";
+import { aclForList } from "./listService.js";
 
 /**
  * Fetch the logged-in user's own job applications, newest first.
@@ -18,7 +19,17 @@ export async function getApplications() {
 
   const results = await query.find();
 
-  return results.map((app) => ({
+  return results.map(toPlainApplication);
+}
+
+/**
+ * Turn a Parse Application object into a plain object for React state.
+ *
+ * @param {Parse.Object} app
+ * @returns {Object}
+ */
+function toPlainApplication(app) {
+  return {
     id: app.id,
     companyName: app.get("companyName"),
     jobTitle: app.get("jobTitle"),
@@ -30,7 +41,23 @@ export async function getApplications() {
     followUpDate: app.get("followUpDate"),
     listId: app.get("list")?.id ?? null,
     listName: app.get("list")?.get("name") ?? null,
-  }));
+  };
+}
+
+/**
+ * Fetch the applications in one list, for example a list someone shared
+ * with me. The server only returns the ones my ACL lets me read.
+ *
+ * @param {string} listId - Parse ID of the list
+ * @returns {Promise<Array<Object>>}
+ */
+export async function getApplicationsInList(listId) {
+  const query = new Parse.Query("Application");
+  query.equalTo("list", Parse.Object.extend("List").createWithoutData(listId));
+  query.include("list");
+  query.descending("createdAt");
+  const results = await query.find();
+  return results.map(toPlainApplication);
 }
 
 /**
@@ -69,11 +96,10 @@ export async function createApplication(data) {
   application.set("status", "saved");
   setList(application, data.listId);
 
-  // The logged-in user owns the application, and its ACL lets only them
-  // read and change it. Sharing a list later adds read access for others.
-  const owner = Parse.User.current();
-  application.set("owner", owner);
-  application.setACL(new Parse.ACL(owner));
+  // The logged-in user owns the application and may change it. If it goes
+  // into a shared list, the list's members may read it too.
+  application.set("owner", Parse.User.current());
+  application.setACL(await aclForList(data.listId));
 
   const result = await application.save();
 
@@ -132,7 +158,15 @@ export async function updateApplication(applicationId, data) {
   if (data.jobTitle !== undefined) application.set("jobTitle", data.jobTitle);
   if (data.url !== undefined) application.set("url", data.url);
   if (data.notes !== undefined) application.set("notes", data.notes);
-  if (data.listId !== undefined) setList(application, data.listId);
+  if (data.listId !== undefined) {
+    setList(application, data.listId);
+    // Moving to another list changes who may read it, for its steps too
+    const acl = await aclForList(data.listId);
+    application.setACL(acl);
+    const tasks = await new Parse.Query("Task").equalTo("application", application).find();
+    tasks.forEach((task) => task.setACL(new Parse.ACL(acl.toJSON())));
+    await Parse.Object.saveAll(tasks);
+  }
 
   if (data.deadline !== undefined) {
     if (data.deadline) {

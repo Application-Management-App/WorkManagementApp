@@ -65,9 +65,10 @@ export async function createTask(data) {
   task.set("title", data.title);
   task.set("taskType", data.taskType || "custom");
 
-  // Same protection as the application: only the logged-in user may read
-  // and change the step, until a list it belongs to is shared.
-  task.setACL(new Parse.ACL(Parse.User.current()));
+  // A step has the same readers as its application (owner, plus the
+  // members if the application is in a shared list)
+  const application = await new Parse.Query("Application").get(data.applicationId);
+  task.setACL(new Parse.ACL(application.getACL().toJSON()));
 
   const saved = await task.save();
 

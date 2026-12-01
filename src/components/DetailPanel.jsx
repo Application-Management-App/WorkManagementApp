@@ -37,6 +37,7 @@ const formatDate = (d) =>
  * @param {Function} props.onEdit - Enter edit mode for this application
  * @param {Function} props.onDeleteApplication - Delete this application (appId)
  * @param {Function} [props.onBack] - Mobile back button handler
+ * @param {boolean} [props.readOnly] - Shared with me: show, but no changing
  */
 export default function DetailPanel({
   application,
@@ -48,6 +49,7 @@ export default function DetailPanel({
   onEdit,
   onDeleteApplication,
   onBack,
+  readOnly = false,
 }) {
   const [newStepTitle, setNewStepTitle] = useState("");
   const [showAddStep, setShowAddStep] = useState(false);
@@ -80,10 +82,12 @@ export default function DetailPanel({
           <h2>{application.companyName}</h2>
           <p className="detail-muted">{application.jobTitle}</p>
         </div>
-        <div className="detail-actions">
-          <button className="btn btn-secondary btn-sm" onClick={() => onEdit(application)}>Edit</button>
-          <button className="btn btn-danger btn-sm" onClick={() => onDeleteApplication(application.id)}>Delete</button>
-        </div>
+        {!readOnly && (
+          <div className="detail-actions">
+            <button className="btn btn-secondary btn-sm" onClick={() => onEdit(application)}>Edit</button>
+            <button className="btn btn-danger btn-sm" onClick={() => onDeleteApplication(application.id)}>Delete</button>
+          </div>
+        )}
       </div>
 
       <div className="detail-selectors">
@@ -93,6 +97,7 @@ export default function DetailPanel({
             className="detail-select"
             value={application.status}
             onChange={handleStatusChange}
+            disabled={readOnly}
           >
             {STATUSES.map((s) => (
               <option key={s} value={s}>
@@ -142,7 +147,7 @@ export default function DetailPanel({
             <li key={task.id} className="step-item">
               <span
                 className={`step-check${task.completedAt ? " step-done" : ""}`}
-                onClick={() => onToggleTask(task.id)}
+                onClick={readOnly ? undefined : () => onToggleTask(task.id)}
               >
                 {task.completedAt ? "✓" : ""}
               </span>
@@ -158,7 +163,7 @@ export default function DetailPanel({
                     ? "always here"
                     : ""}
               </span>
-              {!isSubmit && (
+              {!isSubmit && !readOnly && (
                 <button
                   className="ghost-btn ghost-btn--delete"
                   onClick={() => onDeleteTask(task.id)}
@@ -172,7 +177,7 @@ export default function DetailPanel({
         })}
       </ul>
 
-      {showAddStep ? (
+      {readOnly ? null : showAddStep ? (
         <div className="add-step-form">
           <input
             type="text"

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import ShareBox from "./ShareBox.jsx";
 
 /**
  * "My lists" screen: all lists of the logged-in user, how many applications
@@ -11,9 +12,13 @@ import { useState } from "react";
  * @param {Function} props.onOpen - Called with a list id, "unsorted", or null for all
  * @param {Function} props.onCreate - Called with the name of a new list
  * @param {Function} props.onBack - Back to the start screen
+ * @param {Array<Object>} props.sharedLists - Lists others shared with me ({id, name, ownerName})
+ * @param {Function} props.onOpenShared - Called with a shared list to view it
  */
-export default function ListsPanel({ lists, applications, onOpen, onCreate, onBack }) {
+export default function ListsPanel({ lists, applications, onOpen, onCreate, onBack, sharedLists = [], onOpenShared }) {
   const [newName, setNewName] = useState("");
+  // Which list's sharing settings are open (only one at a time)
+  const [shareOpenId, setShareOpenId] = useState(null);
   const [error, setError] = useState("");
 
   const countIn = (listId) => applications.filter((a) => a.listId === listId).length;
@@ -52,11 +57,36 @@ export default function ListsPanel({ lists, applications, onOpen, onCreate, onBa
         <span className="card-right">{countIn(null)} ›</span>
       </button>
       {lists.map((list) => (
-        <button key={list.id} className="card card-button" onClick={() => onOpen(list.id)}>
-          <span>{list.name}</span>
-          <span className="card-right">{countIn(list.id)} ›</span>
-        </button>
+        <div key={list.id} className="list-row">
+          <div className="list-row-main">
+            <button className="card card-button" onClick={() => onOpen(list.id)}>
+              <span>{list.name}</span>
+              <span className="card-right">{countIn(list.id)} ›</span>
+            </button>
+            <button
+              className="btn btn-secondary btn-sm"
+              onClick={() => setShareOpenId(shareOpenId === list.id ? null : list.id)}
+            >
+              {shareOpenId === list.id ? "Done" : "Share"}
+            </button>
+          </div>
+          {shareOpenId === list.id && <ShareBox list={list} />}
+        </div>
       ))}
+
+      <h3>Shared with me</h3>
+      {sharedLists.length === 0 ? (
+        <p className="detail-muted">Nobody has shared a list with you yet.</p>
+      ) : (
+        sharedLists.map((list) => (
+          <button key={list.id} className="card card-button" onClick={() => onOpenShared(list)}>
+            <span>
+              {list.name} <span className="card-list">from {list.ownerName}, view only</span>
+            </span>
+            <span className="card-right">›</span>
+          </button>
+        ))
+      )}
 
       <form className="add-app-form" onSubmit={handleCreate}>
         <div className="form-field">
