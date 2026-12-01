@@ -1,7 +1,9 @@
 import Parse from "./parse.js";
 
 /**
- * Fetch all job applications, ordered by most recently created.
+ * Fetch the logged-in user's own job applications, newest first.
+ * Asking for "owner is me" (and not just "everything I may read") keeps
+ * applications that are only shared with me out of my own start screen.
  * Maps Parse objects to plain JS objects for use in React state.
  *
  * @returns {Promise<Array<Object>>} Array of application objects
@@ -10,6 +12,7 @@ export async function getApplications() {
   const Application = Parse.Object.extend("Application");
   const query = new Parse.Query(Application);
 
+  query.equalTo("owner", Parse.User.current());
   query.descending("createdAt");
 
   const results = await query.find();
@@ -45,6 +48,12 @@ export async function createApplication(data) {
   application.set("jobTitle", data.jobTitle || "");
   application.set("url", data.url || "");
   application.set("status", "saved");
+
+  // The logged-in user owns the application, and its ACL lets only them
+  // read and change it. Sharing a list later adds read access for others.
+  const owner = Parse.User.current();
+  application.set("owner", owner);
+  application.setACL(new Parse.ACL(owner));
 
   const result = await application.save();
 
