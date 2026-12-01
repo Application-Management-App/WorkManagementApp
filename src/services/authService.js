@@ -9,6 +9,15 @@ import Parse from "./parse.js";
  */
 export async function signUp(username, password) {
   const user = await Parse.User.signUp(username, password, {});
+
+  // A new user's row is private. Make it readable, so other users can
+  // find this user by username when they share a list. Only the user
+  // can still change it.
+  const acl = new Parse.ACL(user);
+  acl.setPublicReadAccess(true);
+  user.setACL(acl);
+  await user.save();
+
   return { id: user.id, username: user.get("username") };
 }
 
