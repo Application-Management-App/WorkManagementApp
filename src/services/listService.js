@@ -11,16 +11,28 @@ function toPlainList(list) {
 }
 
 /**
- * Fetch the lists the logged-in user owns, sorted by name.
+ * Fetch the lists the logged-in user owns, sorted by name,
+ * each with the usernames it is shared with.
  *
- * @returns {Promise<Array<{id: string, name: string}>>}
+ * @returns {Promise<Array<{id: string, name: string, memberNames: string[]}>>}
  */
 export async function getMyLists() {
   const query = new Parse.Query("List");
   query.equalTo("owner", Parse.User.current());
   query.ascending("name");
   const results = await query.find();
-  return results.map(toPlainList);
+
+  // One query for all memberships of my lists, instead of one per list
+  const memberships = results.length
+    ? await new Parse.Query("ListMember").containedIn("list", results).include("user").find()
+    : [];
+
+  return results.map((list) => ({
+    ...toPlainList(list),
+    memberNames: memberships
+      .filter((m) => m.get("list").id === list.id)
+      .map((m) => m.get("user").get("username")),
+  }));
 }
 
 /**
@@ -65,8 +77,29 @@ export async function aclForList(listId) {
 }
 
 /**
- * Give every application in the list, and every step of those applications,
- * the same readers as the list. Used after sharing and after stopping.
+ * The ACL of a comment: everyone who may read its application may read
+ * the comment. Only the author and the application's owner may change or
+ * delete it (the owner needs that to update readers when sharing changes).
+ *
+ * @param {Parse.ACL} readAcl - ACL whose readers the comment gets
+ * @param {string} authorId - Parse ID of the comment's author
+ * @param {string} ownerId - Parse ID of the application's owner
+ * @returns {Parse.ACL}
+ */
+export function commentAcl(readAcl, authorId, ownerId) {
+  const acl = new Parse.ACL();
+  for (const [id, permission] of Object.entries(readAcl.toJSON())) {
+    if (permission.read) acl.setReadAccess(id, true);
+  }
+  acl.setReadAccess(authorId, true);
+  acl.setWriteAccess(authorId, true);
+  acl.setWriteAccess(ownerId, true);
+  return acl;
+}
+
+/**
+ * Give every application in the list, and every step and comment of those
+ * applications, the same readers as the list. Used after sharing and after stopping.
  *
  * @param {Parse.Object} list - The Parse List object
  */
@@ -76,9 +109,15 @@ async function syncListAccess(list) {
   const tasks = apps.length
     ? await new Parse.Query("Task").containedIn("application", apps).limit(1000).find()
     : [];
+  const comments = apps.length
+    ? await new Parse.Query("Comment").containedIn("application", apps).limit(1000).find()
+    : [];
   const objects = [...apps, ...tasks];
   objects.forEach((obj) => obj.setACL(new Parse.ACL(acl.toJSON())));
-  await Parse.Object.saveAll(objects);
+  comments.forEach((comment) =>
+    comment.setACL(commentAcl(acl, comment.get("author").id, Parse.User.current().id))
+  );
+  await Parse.Object.saveAll([...objects, ...comments]);
 }
 
 /**

@@ -1,5 +1,5 @@
 import Parse from "./parse.js";
-import { aclForList } from "./listService.js";
+import { aclForList, commentAcl } from "./listService.js";
 
 /**
  * Fetch the logged-in user's own job applications, newest first.
@@ -165,7 +165,11 @@ export async function updateApplication(applicationId, data) {
     application.setACL(acl);
     const tasks = await new Parse.Query("Task").equalTo("application", application).find();
     tasks.forEach((task) => task.setACL(new Parse.ACL(acl.toJSON())));
-    await Parse.Object.saveAll(tasks);
+    const comments = await new Parse.Query("Comment").equalTo("application", application).find();
+    comments.forEach((comment) =>
+      comment.setACL(commentAcl(acl, comment.get("author").id, Parse.User.current().id))
+    );
+    await Parse.Object.saveAll([...tasks, ...comments]);
   }
 
   if (data.deadline !== undefined) {
@@ -206,6 +210,9 @@ export async function deleteApplication(applicationId) {
   taskQuery.equalTo("application", appPointer);
   const tasks = await taskQuery.find();
   await Parse.Object.destroyAll(tasks);
+
+  const comments = await new Parse.Query("Comment").equalTo("application", appPointer).find();
+  await Parse.Object.destroyAll(comments);
 
   const Application = Parse.Object.extend("Application");
   const query = new Parse.Query(Application);

@@ -14,8 +14,9 @@ import ShareBox from "./ShareBox.jsx";
  * @param {Function} props.onBack - Back to the start screen
  * @param {Array<Object>} props.sharedLists - Lists others shared with me ({id, name, ownerName})
  * @param {Function} props.onOpenShared - Called with a shared list to view it
+ * @param {Function} [props.onSharingChanged] - Called after sharing or stopping, to reload lists
  */
-export default function ListsPanel({ lists, applications, onOpen, onCreate, onBack, sharedLists = [], onOpenShared }) {
+export default function ListsPanel({ lists, applications, onOpen, onCreate, onBack, sharedLists = [], onOpenShared, onSharingChanged }) {
   const [newName, setNewName] = useState("");
   // Which list's sharing settings are open (only one at a time)
   const [shareOpenId, setShareOpenId] = useState(null);
@@ -61,7 +62,21 @@ export default function ListsPanel({ lists, applications, onOpen, onCreate, onBa
           <div className="list-row-main">
             <button className="card card-button" onClick={() => onOpen(list.id)}>
               <span>{list.name}</span>
-              <span className="card-right">{countIn(list.id)} ›</span>
+              <span className="card-right">
+                {list.memberNames?.length > 0 && (
+                  <span className="avatars" title={`Shared with ${list.memberNames.join(", ")}`}>
+                    {list.memberNames.map((name) => (
+                      <span key={name} className="avatar" aria-hidden="true">
+                        {name.charAt(0).toUpperCase()}
+                      </span>
+                    ))}
+                    <span className="visually-hidden">
+                      Shared with {list.memberNames.join(", ")}
+                    </span>
+                  </span>
+                )}
+                {countIn(list.id)} ›
+              </span>
             </button>
             <button
               className="btn btn-secondary btn-sm"
@@ -70,7 +85,7 @@ export default function ListsPanel({ lists, applications, onOpen, onCreate, onBa
               {shareOpenId === list.id ? "Done" : "Share"}
             </button>
           </div>
-          {shareOpenId === list.id && <ShareBox list={list} />}
+          {shareOpenId === list.id && <ShareBox list={list} onChange={onSharingChanged} />}
         </div>
       ))}
 
@@ -81,7 +96,7 @@ export default function ListsPanel({ lists, applications, onOpen, onCreate, onBa
         sharedLists.map((list) => (
           <button key={list.id} className="card card-button" onClick={() => onOpenShared(list)}>
             <span>
-              {list.name} <span className="card-list">from {list.ownerName}, view only</span>
+              {list.name} <span className="card-list">from {list.ownerName}</span>
             </span>
             <span className="card-right">›</span>
           </button>
