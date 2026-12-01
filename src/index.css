@@ -436,3 +436,20 @@ body {
 @media (min-width: 2560px) {
   .page-layout { max-width: 2048px; }
 }
+
+/* ============================================================
+   Log-in screen and log-out button
+   ============================================================ */
+
+.auth-page {
+  max-width: 420px;
+  margin: var(--space-7) auto;
+  padding: 0 var(--space-4);
+}
+.auth-page h1 { margin-bottom: var(--space-5); }
+.auth-page .btn { width: 100%; margin-top: var(--space-3); }
+
+.form-error { color: var(--danger); font-weight: 600; }
+
+.top-bar-actions { display: flex; align-items: center; gap: var(--space-2); }
+.top-bar-user { font-weight: 600; }

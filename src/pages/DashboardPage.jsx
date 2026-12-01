@@ -28,7 +28,7 @@ import AddApplicationForm from "../components/AddApplicationForm.jsx";
  * Layout: left sidebar (application list + reminders) and right panel
  * (detail view or add/edit form). On mobile, only one panel is visible.
  */
-export default function DashboardPage() {
+export default function DashboardPage({ user, onLogout }) {
   const [applications, setApplications] = useState([]);
   const [reminders, setReminders] = useState([]);
   const [selectedApp, setSelectedApp] = useState(null);
@@ -349,7 +349,11 @@ export default function DashboardPage() {
       <div className="header-band">
         <nav className="top-bar">
           <button className="btn btn-secondary">My lists ›</button>
-          <button className="btn btn-secondary">Settings</button>
+          <div className="top-bar-actions">
+            <span className="top-bar-user">{user.username}</span>
+            <button className="btn btn-secondary">Settings</button>
+            <button className="btn btn-secondary" onClick={onLogout}>Log out</button>
+          </div>
         </nav>
       </div>
       <div className="dashboard-container">
