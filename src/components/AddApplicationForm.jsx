@@ -15,8 +15,9 @@ import { useState } from "react";
  * @param {Function} [props.onBack] - Mobile back button handler
  * @param {Array<Object>} [props.lists] - The user's lists, for the list picker
  * @param {string|null} [props.defaultListId] - List preselected for a new application
+ * @param {string} [props.backLabel] - Where the mobile back button leads (list name)
  */
-export default function AddApplicationForm({ initialData, onSubmit, onCancel, onBack, lists = [], defaultListId = null }) {
+export default function AddApplicationForm({ initialData, onSubmit, onCancel, onBack, lists = [], defaultListId = null, backLabel = "All applications" }) {
   const isEditing = Boolean(initialData);
 
   const [companyName, setCompanyName] = useState(initialData?.companyName || "");
@@ -53,7 +54,7 @@ export default function AddApplicationForm({ initialData, onSubmit, onCancel, on
     <aside className="detail-panel">
       {onBack && (
         <button className="ghost-btn detail-back" onClick={onBack}>
-          ‹ All applications
+          ‹ {backLabel}
         </button>
       )}
 

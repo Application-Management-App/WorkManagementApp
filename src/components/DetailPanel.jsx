@@ -38,6 +38,12 @@ const formatDate = (d) =>
  * @param {Function} props.onDeleteApplication - Delete this application (appId)
  * @param {Function} [props.onBack] - Mobile back button handler
  * @param {boolean} [props.readOnly] - Shared with me: show, but no changing
+ * @param {Array<Object>} [props.comments] - Feedback on this application
+ * @param {Function} [props.onAddComment] - Add a comment (text)
+ * @param {Function} [props.onDeleteComment] - Delete a comment (commentId)
+ * @param {string} [props.currentUserId] - Logged-in user, to show delete on own comments
+ * @param {string|null} [props.ownerName] - Owner's name when viewing a shared list
+ * @param {string} [props.backLabel] - Where the mobile back button leads (list name)
  */
 export default function DetailPanel({
   application,
@@ -50,8 +56,15 @@ export default function DetailPanel({
   onDeleteApplication,
   onBack,
   readOnly = false,
+  comments = [],
+  onAddComment,
+  onDeleteComment,
+  currentUserId,
+  ownerName = null,
+  backLabel = "All applications",
 }) {
   const [newStepTitle, setNewStepTitle] = useState("");
+  const [newComment, setNewComment] = useState("");
   const [showAddStep, setShowAddStep] = useState(false);
 
   if (!application) return null;
@@ -64,6 +77,14 @@ export default function DetailPanel({
     setShowAddStep(false);
   }
 
+  /** Post a comment, then empty the field */
+  async function handlePostComment(e) {
+    e.preventDefault();
+    if (newComment.trim() === "") return;
+    await onAddComment(newComment.trim());
+    setNewComment("");
+  }
+
   /** Pass the new status value to the parent callback */
   function handleStatusChange(e) {
     onStatusChange(application.id, e.target.value);
@@ -73,7 +94,7 @@ export default function DetailPanel({
     <aside className="detail-panel">
       {onBack && (
         <button className="ghost-btn detail-back" onClick={onBack}>
-          ‹ All applications
+          ‹ {backLabel}
         </button>
       )}
 
@@ -206,6 +227,51 @@ export default function DetailPanel({
           + Add step
         </button>
       )}
+
+      <h3 className="detail-section-title">Feedback</h3>
+      {comments.length === 0 ? (
+        <p className="detail-muted">No feedback yet.</p>
+      ) : (
+        <ul className="comment-list">
+          {comments.map((c) => (
+            <li key={c.id} className="comment">
+              <div className="comment-head">
+                <strong>{c.authorName}</strong>
+                <span className="detail-muted">{formatDate(c.createdAt)}</span>
+                {c.authorId === currentUserId && (
+                  <button
+                    className="ghost-btn ghost-btn--delete"
+                    onClick={() => onDeleteComment(c.id)}
+                    aria-label="Delete comment"
+                  >
+                    ×
+                  </button>
+                )}
+              </div>
+              <p>{c.text}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+      <form className="comment-form" onSubmit={handlePostComment}>
+        <label htmlFor="newComment" className="visually-hidden">
+          Feedback
+        </label>
+        <textarea
+          id="newComment"
+          rows={2}
+          value={newComment}
+          onChange={(e) => setNewComment(e.target.value)}
+          placeholder={
+            ownerName
+              ? `Leave feedback for ${ownerName}...`
+              : "Add a note for the people you shared this with..."
+          }
+        />
+        <button type="submit" className="btn btn-primary btn-sm">
+          Post
+        </button>
+      </form>
 
       {application.postingText && (
         <>

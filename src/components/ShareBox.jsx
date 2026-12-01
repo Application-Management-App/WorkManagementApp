@@ -7,8 +7,9 @@ import { getMembers, shareList, stopSharing } from "../services/listService.js";
  *
  * @param {Object} props
  * @param {{id: string, name: string}} props.list - The list to share
+ * @param {Function} [props.onChange] - Called after sharing or stopping
  */
-export default function ShareBox({ list }) {
+export default function ShareBox({ list, onChange }) {
   const [members, setMembers] = useState([]);
   const [username, setUsername] = useState("");
   const [error, setError] = useState("");
@@ -33,6 +34,7 @@ export default function ShareBox({ list }) {
       await shareList(list.id, username);
       setUsername("");
       setMembers(await getMembers(list.id));
+      onChange?.();
     } catch (err) {
       setError(err.message);
     } finally {
@@ -47,6 +49,7 @@ export default function ShareBox({ list }) {
     try {
       await stopSharing(list.id, userId);
       setMembers(await getMembers(list.id));
+      onChange?.();
     } catch (err) {
       setError(err.message);
     } finally {

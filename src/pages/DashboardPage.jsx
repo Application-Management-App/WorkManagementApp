@@ -20,6 +20,7 @@ import ReminderCard from "../components/ReminderCard.jsx";
 import DetailPanel from "../components/DetailPanel.jsx";
 import AddApplicationForm from "../components/AddApplicationForm.jsx";
 import ListsPanel from "../components/ListsPanel.jsx";
+import { getComments, addComment, deleteComment } from "../services/commentService.js";
 import { getMyLists, createList, getSharedWithMe } from "../services/listService.js";
 
 /**
@@ -36,6 +37,7 @@ export default function DashboardPage({ user, onLogout }) {
   const [reminders, setReminders] = useState([]);
   const [selectedApp, setSelectedApp] = useState(null);
   const [selectedTasks, setSelectedTasks] = useState([]);
+  const [comments, setComments] = useState([]);
   const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
   const [showAddForm, setShowAddForm] = useState(false);
   const [editingApp, setEditingApp] = useState(null);
@@ -73,8 +75,44 @@ export default function DashboardPage({ user, onLogout }) {
    * @param {string} appId - Parse object ID of the application
    */
   async function refreshSelectedTasks(appId) {
-    const tasks = await getTasksByApplication(appId);
+    const [tasks, appComments] = await Promise.all([
+      getTasksByApplication(appId),
+      getComments(appId),
+    ]);
     setSelectedTasks(tasks);
+    setComments(appComments);
+  }
+
+  /**
+   * Log errors, and if the server no longer accepts the login
+   * (for example after logging out in another tab), log out here too.
+   *
+   * @param {Error} err - The error from Parse
+   * @param {string} label - What was being done, for the console
+   */
+  function handleError(err, label) {
+    console.error(label, err);
+    if (err?.code === 209) onLogout(); // 209 = invalid session token
+  }
+
+  /** Add a comment to the selected application and reload its comments */
+  async function handleAddComment(text) {
+    try {
+      await addComment(selectedApp.id, text);
+      setComments(await getComments(selectedApp.id));
+    } catch (err) {
+      handleError(err, "Failed to add comment:");
+    }
+  }
+
+  /** Delete one of my comments and reload the comments */
+  async function handleDeleteComment(commentId) {
+    try {
+      await deleteComment(commentId);
+      setComments(await getComments(selectedApp.id));
+    } catch (err) {
+      handleError(err, "Failed to delete comment:");
+    }
   }
 
   /** Load all applications and reminders on initial mount */
@@ -91,10 +129,13 @@ export default function DashboardPage({ user, onLogout }) {
           await refreshSelectedTasks(apps[0].id);
         }
       } catch (err) {
-        console.error("Failed to load dashboard data:", err);
+        handleError(err, "Failed to load dashboard data:");
       }
     }
     init();
+    // Runs once when the dashboard appears; handleError only needs onLogout,
+    // which does not change while this dashboard is shown.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   /**
@@ -120,7 +161,7 @@ export default function DashboardPage({ user, onLogout }) {
       }
       if (selectedApp) await refreshSelectedTasks(selectedApp.id);
     } catch (err) {
-      console.error("Failed to refresh:", err);
+      handleError(err, "Failed to refresh:");
     }
   }
 
@@ -139,10 +180,22 @@ export default function DashboardPage({ user, onLogout }) {
       setShowAddForm(false);
       setEditingApp(null);
       setSelectedApp(apps[0] ?? null);
-      setSelectedTasks(apps[0] ? await getTasksByApplication(apps[0].id) : []);
+      if (apps[0]) {
+        await refreshSelectedTasks(apps[0].id);
+      } else {
+        setSelectedTasks([]);
+        setComments([]);
+      }
     } catch (err) {
       console.error("Failed to open shared list:", err);
     }
+  }
+
+  /** From inside a list (own or shared), go back to the "My lists" screen */
+  function handleBackToLists() {
+    if (sharedList) handleLeaveShared();
+    setActiveListId(null);
+    setShowLists(true);
   }
 
   /** Leave a shared list and go back to my own applications */
@@ -151,6 +204,7 @@ export default function DashboardPage({ user, onLogout }) {
     setSharedApps([]);
     setSelectedApp(null);
     setSelectedTasks([]);
+    setComments([]);
   }
 
   /**
@@ -400,6 +454,23 @@ export default function DashboardPage({ user, onLogout }) {
     setMobileDetailOpen(false);
   }
 
+  // Applications shown on the start screen, depending on the opened list
+  const visibleApps = sharedList
+    ? sharedApps
+    : activeListId === null
+      ? applications
+      : activeListId === "unsorted"
+        ? applications.filter((app) => app.listId === null)
+        : applications.filter((app) => app.listId === activeListId);
+
+  const title = sharedList
+    ? sharedList.name
+    : activeListId === null
+      ? "All applications"
+      : activeListId === "unsorted"
+        ? "Unsorted"
+        : lists.find((list) => list.id === activeListId)?.name ?? "List";
+
   // Decide what to show in the right panel based on current mode
   let rightPanel;
   if (showAddForm) {
@@ -408,6 +479,7 @@ export default function DashboardPage({ user, onLogout }) {
         lists={lists}
         defaultListId={activeListId === "unsorted" ? null : activeListId}
         onSubmit={handleFormSubmit}
+        backLabel={title}
         onCancel={handleFormCancel}
         onBack={handleMobileBack}
       />
@@ -417,6 +489,7 @@ export default function DashboardPage({ user, onLogout }) {
       <AddApplicationForm
         lists={lists}
         initialData={editingApp}
+        backLabel={title}
         onSubmit={handleEditSubmit}
         onCancel={handleEditCancel}
         onBack={handleMobileBack}
@@ -435,26 +508,15 @@ export default function DashboardPage({ user, onLogout }) {
         onDeleteApplication={handleDeleteApplication}
         onBack={handleMobileBack}
         readOnly={sharedList !== null}
+        comments={comments}
+        onAddComment={handleAddComment}
+        onDeleteComment={handleDeleteComment}
+        currentUserId={user.id}
+        ownerName={sharedList ? sharedList.ownerName : null}
+        backLabel={title}
       />
     );
   }
-
-  // Applications shown on the start screen, depending on the opened list
-  const visibleApps = sharedList
-    ? sharedApps
-    : activeListId === null
-      ? applications
-      : activeListId === "unsorted"
-        ? applications.filter((app) => app.listId === null)
-        : applications.filter((app) => app.listId === activeListId);
-
-  const title = sharedList
-    ? sharedList.name
-    : activeListId === null
-      ? "All applications"
-      : activeListId === "unsorted"
-        ? "Unsorted"
-        : lists.find((list) => list.id === activeListId)?.name ?? "List";
 
   return (
     <div className={`page-layout${mobileDetailOpen ? " mobile-detail-open" : ""}`}>
@@ -481,15 +543,13 @@ export default function DashboardPage({ user, onLogout }) {
             onBack={() => setShowLists(false)}
             sharedLists={sharedLists}
             onOpenShared={handleOpenShared}
+            onSharingChanged={async () => setLists(await getMyLists())}
           />
         ) : (
         <main className="dashboard">
           {(activeListId !== null || sharedList) && (
-            <button
-              className="ghost-btn"
-              onClick={sharedList ? handleLeaveShared : () => setActiveListId(null)}
-            >
-              ‹ All applications
+            <button className="ghost-btn" onClick={handleBackToLists}>
+              ‹ My lists
             </button>
           )}
           <div className="dashboard-header">
@@ -499,7 +559,7 @@ export default function DashboardPage({ user, onLogout }) {
             )}
           </div>
           {sharedList ? (
-            <p className="detail-muted">Shared by {sharedList.ownerName}. You can look, but not change anything.</p>
+            <p className="detail-muted">Shared by {sharedList.ownerName}</p>
           ) : (
             <>
               <h3>Reminders</h3>

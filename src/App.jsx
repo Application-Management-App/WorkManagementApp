@@ -13,7 +13,12 @@ export default function App() {
 
   /** Log out, then forget the user so the log-in screen shows again */
   async function handleLogout() {
-    await logOut();
+    try {
+      await logOut();
+    } catch (err) {
+      // The session may already be invalid; we log out locally anyway
+      console.error("Log out failed:", err);
+    }
     setUser(null);
   }
 
