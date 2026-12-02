@@ -16,8 +16,9 @@ import { useState } from "react";
  * @param {Array<Object>} [props.lists] - The user's lists, for the list picker
  * @param {string|null} [props.defaultListId] - List preselected for a new application
  * @param {string} [props.backLabel] - Where the mobile back button leads (list name)
+ * @param {Function} [props.onDelete] - Edit mode only: delete this application
  */
-export default function AddApplicationForm({ initialData, onSubmit, onCancel, onBack, lists = [], defaultListId = null, backLabel = "All applications" }) {
+export default function AddApplicationForm({ initialData, onSubmit, onCancel, onBack, lists = [], defaultListId = null, backLabel = "All applications", onDelete }) {
   const isEditing = Boolean(initialData);
 
   const [companyName, setCompanyName] = useState(initialData?.companyName || "");
@@ -29,16 +30,23 @@ export default function AddApplicationForm({ initialData, onSubmit, onCancel, on
       : ""
   );
   const [notes, setNotes] = useState(initialData?.notes || "");
+  const [postingText, setPostingText] = useState(initialData?.postingText || "");
   // "" stands for Unsorted (no list) in the select
   const [listId, setListId] = useState(
     (isEditing ? initialData.listId : defaultListId) || ""
   );
 
+  const [companyError, setCompanyError] = useState("");
+
   /** Validates required fields and calls onSubmit with trimmed data */
   function handleSubmit(e) {
     e.preventDefault();
 
-    if (companyName.trim() === "") return;
+    if (companyName.trim() === "") {
+      setCompanyError("Add a company name to save.");
+      return;
+    }
+    setCompanyError("");
 
     onSubmit({
       companyName: companyName.trim(),
@@ -46,6 +54,7 @@ export default function AddApplicationForm({ initialData, onSubmit, onCancel, on
       url: url.trim(),
       deadline: deadline || null,
       notes: notes.trim(),
+      postingText: postingText.trim(),
       listId: listId || null,
     });
   }
@@ -60,7 +69,7 @@ export default function AddApplicationForm({ initialData, onSubmit, onCancel, on
 
       <div className="detail-header">
         <h2>{isEditing ? "Edit application" : "New application"}</h2>
-        <button className="btn btn-secondary btn-sm" onClick={onCancel}>
+        <button className="btn btn-secondary" onClick={onCancel}>
           Cancel
         </button>
       </div>
@@ -74,8 +83,14 @@ export default function AddApplicationForm({ initialData, onSubmit, onCancel, on
             value={companyName}
             onChange={(e) => setCompanyName(e.target.value)}
             placeholder="e.g. Google"
-            required
+            aria-invalid={companyError ? "true" : "false"}
+            aria-describedby={companyError ? "companyError" : undefined}
           />
+          {companyError && (
+            <p id="companyError" className="form-error">
+              {companyError}
+            </p>
+          )}
         </div>
 
         <div className="form-field">
@@ -123,6 +138,17 @@ export default function AddApplicationForm({ initialData, onSubmit, onCancel, on
         </div>
 
         <div className="form-field">
+          <label htmlFor="postingText">Job posting text</label>
+          <textarea
+            id="postingText"
+            value={postingText}
+            onChange={(e) => setPostingText(e.target.value)}
+            placeholder="Paste the text of the job posting"
+            rows={4}
+          />
+        </div>
+
+        <div className="form-field">
           <label htmlFor="notes">Notes</label>
           <textarea
             id="notes"
@@ -137,6 +163,12 @@ export default function AddApplicationForm({ initialData, onSubmit, onCancel, on
           {isEditing ? "Save changes" : "Save application"}
         </button>
       </form>
+
+      {isEditing && onDelete && (
+        <button className="btn btn-danger delete-application" onClick={onDelete}>
+          Delete application
+        </button>
+      )}
     </aside>
   );
 }

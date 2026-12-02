@@ -11,6 +11,7 @@ import {
   createApplicationSentStep,
   updateTaskNumber,
   getTasksByApplication,
+  getSentDates,
   createTask,
   toggleTaskComplete,
   deleteTask,
@@ -20,6 +21,9 @@ import ReminderCard from "../components/ReminderCard.jsx";
 import DetailPanel from "../components/DetailPanel.jsx";
 import AddApplicationForm from "../components/AddApplicationForm.jsx";
 import ListsPanel from "../components/ListsPanel.jsx";
+import SettingsPanel from "../components/SettingsPanel.jsx";
+import underline from "../assets/underline.svg";
+import { buildReminders } from "../utilities/reminders.js";
 import { getComments, addComment, deleteComment } from "../services/commentService.js";
 import { getMyLists, createList, getSharedWithMe } from "../services/listService.js";
 
@@ -43,6 +47,7 @@ export default function DashboardPage({ user, onLogout }) {
   const [editingApp, setEditingApp] = useState(null);
   const [lists, setLists] = useState([]);
   const [showLists, setShowLists] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
   // Which applications the start screen shows: null = all, "unsorted", or a list id
   const [activeListId, setActiveListId] = useState(null);
   const [sharedLists, setSharedLists] = useState([]);
@@ -51,22 +56,14 @@ export default function DashboardPage({ user, onLogout }) {
   const [sharedApps, setSharedApps] = useState([]);
 
   /**
-   * Collect the first incomplete task per application for the reminders list.
-   * Iterates over all apps and queries their tasks to find the first
-   * one without a completedAt date.
+   * Work out the reminders (deadlines and follow-ups that are due) for the
+   * header band. The rules live in utilities/reminders.js.
    *
    * @param {Array<Object>} apps - List of application objects
    */
   async function refreshReminders(apps) {
-    const items = [];
-    for (const app of apps) {
-      const tasks = await getTasksByApplication(app.id);
-      const next = tasks.find((t) => t.completedAt == null);
-      if (next) {
-        items.push({ ...next, companyName: app.companyName });
-      }
-    }
-    setReminders(items);
+    const sentDates = await getSentDates(apps.map((app) => app.id));
+    setReminders(buildReminders(apps, sentDates, new Date()));
   }
 
   /**
@@ -165,6 +162,22 @@ export default function DashboardPage({ user, onLogout }) {
     }
   }
 
+  // Reload when the user comes back to this window or tab, so changes
+  // another user made show up without a button. No dependency array:
+  // the listener is renewed after every render, so it always uses the
+  // newest handleRefresh (and with it the current list and selection).
+  useEffect(() => {
+    function refreshWhenVisible() {
+      if (document.visibilityState === "visible") handleRefresh();
+    }
+    window.addEventListener("focus", refreshWhenVisible);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+    return () => {
+      window.removeEventListener("focus", refreshWhenVisible);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+    };
+  });
+
   /**
    * Open a list someone shared with me, view only.
    *
@@ -177,6 +190,7 @@ export default function DashboardPage({ user, onLogout }) {
       setSharedApps(apps);
       setActiveListId(null);
       setShowLists(false);
+      setShowSettings(false);
       setShowAddForm(false);
       setEditingApp(null);
       setSelectedApp(apps[0] ?? null);
@@ -195,7 +209,50 @@ export default function DashboardPage({ user, onLogout }) {
   function handleBackToLists() {
     if (sharedList) handleLeaveShared();
     setActiveListId(null);
+    setShowSettings(false);
     setShowLists(true);
+  }
+
+  /** Back to the start screen with all my applications */
+  function handleShowAll() {
+    if (sharedList) handleLeaveShared();
+    setActiveListId(null);
+    setShowLists(false);
+    setShowSettings(false);
+  }
+
+  /** Open the Settings screen */
+  function handleShowSettings() {
+    setShowLists(false);
+    setShowSettings(true);
+  }
+
+  /**
+   * Tapping a reminder opens its application.
+   *
+   * @param {string} applicationId - Parse ID of the reminder's application
+   */
+  function handleOpenReminder(applicationId) {
+    const app = applications.find((a) => a.id === applicationId);
+    if (app) handleSelectApp(app);
+  }
+
+  /**
+   * Move the selected application to another list from the detail view.
+   *
+   * @param {string} applicationId - Parse ID of the application
+   * @param {string|null} listId - New list, or null for Unsorted
+   */
+  async function handleListChange(applicationId, listId) {
+    try {
+      await updateApplication(applicationId, { listId });
+      const apps = await getApplications();
+      setApplications(apps);
+      const updated = apps.find((a) => a.id === applicationId);
+      if (updated) setSelectedApp(updated);
+    } catch (err) {
+      handleError(err, "Failed to move application:");
+    }
   }
 
   /** Leave a shared list and go back to my own applications */
@@ -232,16 +289,17 @@ export default function DashboardPage({ user, onLogout }) {
       const result = await toggleTaskComplete(taskId);
       if (selectedApp) {
         const task = selectedTasks.find((t) => t.id === taskId);
-        if (
-          task &&
-          task.title === "Application sent" &&
-          result.completedAt !== null &&
-          selectedApp.status === "saved"
-        ) {
+        const isSentStep = task && task.taskType === "submit";
+        // FR3.5: ticking "Application sent" sets the status to applied,
+        // unticking it sets it back to saved
+        if (isSentStep && result.completedAt !== null && selectedApp.status === "saved") {
           await handleStatusChange(selectedApp.id, "applied");
+        } else if (isSentStep && result.completedAt === null && selectedApp.status === "applied") {
+          await handleStatusChange(selectedApp.id, "saved");
+        } else {
+          await refreshSelectedTasks(selectedApp.id);
+          await refreshReminders(applications);
         }
-        await refreshSelectedTasks(selectedApp.id);
-        await refreshReminders(applications);
       }
     } catch (err) {
       console.error("Failed to toggle task:", err);
@@ -290,11 +348,26 @@ export default function DashboardPage({ user, onLogout }) {
   async function handleStatusChange(applicationId, newStatus) {
     try {
       await updateApplicationStatus(applicationId, newStatus);
-      setApplications((prev) =>
-        prev.map((app) =>
-          app.id === applicationId ? { ...app, status: newStatus } : app
-        )
+
+      // FR3.5: keep "Application sent" in line with the status. A status that
+      // means the application went out ticks it, "saved" unticks it.
+      // "closed" leaves it as it is (a job can close before you applied).
+      const steps = await getTasksByApplication(applicationId);
+      const sentStep = steps.find((t) => t.taskType === "submit");
+      if (sentStep) {
+        const isSent = sentStep.completedAt !== null;
+        const meansSent = ["applied", "interview", "accepted", "rejected"].includes(newStatus);
+        if ((meansSent && !isSent) || (newStatus === "saved" && isSent)) {
+          await toggleTaskComplete(sentStep.id);
+        }
+      }
+
+      const updatedApps = applications.map((app) =>
+        app.id === applicationId ? { ...app, status: newStatus } : app
       );
+      setApplications(updatedApps);
+      // The status decides which reminders are due (e.g. no follow-up after an answer)
+      await refreshReminders(updatedApps);
       if (selectedApp?.id === applicationId) {
         setSelectedApp((prev) => ({ ...prev, status: newStatus }));
         await refreshSelectedTasks(applicationId);
@@ -353,6 +426,7 @@ export default function DashboardPage({ user, onLogout }) {
     if (!window.confirm("Are you sure you want to delete this application?")) return;
     try {
       await deleteApplication(applicationId);
+      setEditingApp(null);
       const apps = await getApplications();
       setApplications(apps);
       await refreshReminders(apps);
@@ -490,6 +564,7 @@ export default function DashboardPage({ user, onLogout }) {
         lists={lists}
         initialData={editingApp}
         backLabel={title}
+        onDelete={() => handleDeleteApplication(editingApp.id)}
         onSubmit={handleEditSubmit}
         onCancel={handleEditCancel}
         onBack={handleMobileBack}
@@ -505,7 +580,8 @@ export default function DashboardPage({ user, onLogout }) {
         onDeleteTask={handleDeleteTask}
         onStatusChange={handleStatusChange}
         onEdit={handleEditClick}
-        onDeleteApplication={handleDeleteApplication}
+        lists={lists}
+        onListChange={handleListChange}
         onBack={handleMobileBack}
         readOnly={sharedList !== null}
         comments={comments}
@@ -518,61 +594,86 @@ export default function DashboardPage({ user, onLogout }) {
     );
   }
 
+  // Which screen the left side shows, and its title in the header band
+  const mainView = showSettings ? "settings" : showLists ? "lists" : "apps";
+  const pageTitle = showSettings ? "Settings" : showLists ? "My lists" : title;
+
   return (
     <div className={`page-layout${mobileDetailOpen ? " mobile-detail-open" : ""}`}>
-      <div className="header-band">
+      <header className="header-band">
         <nav className="top-bar">
-          <button className="btn btn-secondary" onClick={() => setShowLists(true)}>
-            My lists ›
-          </button>
-          <div className="top-bar-actions">
-            <span className="top-bar-user">{user.username}</span>
-            <button className="btn btn-secondary" onClick={handleRefresh}>Refresh</button>
-            <button className="btn btn-secondary">Settings</button>
-            <button className="btn btn-secondary" onClick={onLogout}>Log out</button>
-          </div>
+          {showLists || showSettings ? (
+            <button className="btn btn-secondary" onClick={handleShowAll}>
+              ‹ All applications
+            </button>
+          ) : activeListId !== null || sharedList ? (
+            <button className="btn btn-secondary" onClick={handleBackToLists}>
+              ‹ My lists
+            </button>
+          ) : (
+            <button className="btn btn-secondary" onClick={() => setShowLists(true)}>
+              My lists ›
+            </button>
+          )}
+          {/* Initials circle = who is logged in; opens Settings */}
+          {!showSettings && (
+            <button
+              className="account-button"
+              onClick={handleShowSettings}
+              aria-label={`Settings, logged in as ${user.username}`}
+              title={`Logged in as ${user.username}`}
+            >
+              {user.username.charAt(0).toUpperCase()}
+            </button>
+          )}
         </nav>
-      </div>
+        <div className="page-title">
+          <h1>
+            {pageTitle}
+            {/* Pencil underline: decoration only, hidden from screen readers */}
+            <img src={underline} alt="" aria-hidden="true" className="title-underline" />
+          </h1>
+          {mainView === "apps" && sharedList && (
+            <p className="text-meta">Shared by {sharedList.ownerName}</p>
+          )}
+        </div>
+        {mainView === "apps" && !sharedList && reminders.length > 0 && (
+          <section className="reminders" aria-labelledby="remindersHeading">
+            <h2 id="remindersHeading" className="visually-hidden">Next steps</h2>
+            {reminders.map((task) => (
+              <ReminderCard
+                key={`${task.applicationId}-${task.kind}`}
+                reminder={task}
+                onOpen={handleOpenReminder}
+              />
+            ))}
+          </section>
+        )}
+      </header>
       <div className="dashboard-container">
-        {showLists ? (
+        {mainView === "settings" ? (
+          <SettingsPanel username={user.username} onLogout={onLogout} />
+        ) : mainView === "lists" ? (
           <ListsPanel
             lists={lists}
             applications={applications}
             onOpen={handleOpenList}
             onCreate={handleCreateList}
-            onBack={() => setShowLists(false)}
             sharedLists={sharedLists}
             onOpenShared={handleOpenShared}
             onSharingChanged={async () => setLists(await getMyLists())}
           />
         ) : (
         <main className="dashboard">
-          {(activeListId !== null || sharedList) && (
-            <button className="ghost-btn" onClick={handleBackToLists}>
-              ‹ My lists
-            </button>
-          )}
-          <div className="dashboard-header">
-            <h2>{title}</h2>
+          {/* On phones "+ Add" floats bottom right; on desktop it sits next to the heading */}
+          <div className="section-header">
+            <h2 className="section-title">Applications</h2>
             {!sharedList && (
-              <button className="btn btn-primary btn-add" onClick={handleAddClick}>+ Add</button>
+              <button className="btn btn-primary btn-large btn-add" onClick={handleAddClick}>
+                + Add
+              </button>
             )}
           </div>
-          {sharedList ? (
-            <p className="detail-muted">Shared by {sharedList.ownerName}</p>
-          ) : (
-            <>
-              <h3>Reminders</h3>
-              {reminders.length === 0 ? (
-                <p className="detail-muted">No open tasks</p>
-              ) : (
-                reminders.map((task) => (
-                  <ReminderCard key={task.id} task={task} />
-                ))
-              )}
-            </>
-          )}
-          <h3>Applications</h3>
           {visibleApps.map((app) => (
             <ApplicationCard
               key={app.id}
@@ -583,7 +684,9 @@ export default function DashboardPage({ user, onLogout }) {
           ))}
         </main>
         )}
-        {rightPanel}
+        {/* The detail view belongs to the application screens only,
+            not to My lists or Settings */}
+        {mainView === "apps" && rightPanel}
       </div>
     </div>
   );

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import tick from "../assets/tick.svg";
 
 /** All possible application statuses for the status dropdown */
 const STATUSES = ["saved", "applied", "interview", "accepted", "rejected", "closed"];
@@ -35,7 +36,6 @@ const formatDate = (d) =>
  * @param {Function} props.onDeleteTask - Delete a task (taskId)
  * @param {Function} props.onStatusChange - Change application status (appId, newStatus)
  * @param {Function} props.onEdit - Enter edit mode for this application
- * @param {Function} props.onDeleteApplication - Delete this application (appId)
  * @param {Function} [props.onBack] - Mobile back button handler
  * @param {boolean} [props.readOnly] - Shared with me: show, but no changing
  * @param {Array<Object>} [props.comments] - Feedback on this application
@@ -44,6 +44,8 @@ const formatDate = (d) =>
  * @param {string} [props.currentUserId] - Logged-in user, to show delete on own comments
  * @param {string|null} [props.ownerName] - Owner's name when viewing a shared list
  * @param {string} [props.backLabel] - Where the mobile back button leads (list name)
+ * @param {Array<Object>} [props.lists] - The user's lists, for the list dropdown
+ * @param {Function} [props.onListChange] - Move the application (appId, listId or null)
  */
 export default function DetailPanel({
   application,
@@ -53,7 +55,6 @@ export default function DetailPanel({
   onDeleteTask,
   onStatusChange,
   onEdit,
-  onDeleteApplication,
   onBack,
   readOnly = false,
   comments = [],
@@ -62,10 +63,13 @@ export default function DetailPanel({
   currentUserId,
   ownerName = null,
   backLabel = "All applications",
+  lists = [],
+  onListChange,
 }) {
   const [newStepTitle, setNewStepTitle] = useState("");
   const [newComment, setNewComment] = useState("");
   const [showAddStep, setShowAddStep] = useState(false);
+  const [postingOpen, setPostingOpen] = useState(false);
 
   if (!application) return null;
 
@@ -101,20 +105,20 @@ export default function DetailPanel({
       <div className="detail-header">
         <div>
           <h2>{application.companyName}</h2>
-          <p className="detail-muted">{application.jobTitle}</p>
+          {application.jobTitle && <p className="text-meta">{application.jobTitle}</p>}
         </div>
         {!readOnly && (
-          <div className="detail-actions">
-            <button className="btn btn-secondary btn-sm" onClick={() => onEdit(application)}>Edit</button>
-            <button className="btn btn-danger btn-sm" onClick={() => onDeleteApplication(application.id)}>Delete</button>
-          </div>
+          <button className="btn btn-secondary" onClick={() => onEdit(application)}>
+            Edit
+          </button>
         )}
       </div>
 
       <div className="detail-selectors">
         <div className="detail-select-group">
-          <label>Status</label>
+          <label htmlFor="detailStatus">Status</label>
           <select
+            id="detailStatus"
             className="detail-select"
             value={application.status}
             onChange={handleStatusChange}
@@ -126,6 +130,26 @@ export default function DetailPanel({
               </option>
             ))}
           </select>
+        </div>
+        <div className="detail-select-group">
+          <label htmlFor="detailList">List</label>
+          {readOnly ? (
+            <p id="detailList">{application.listName}</p>
+          ) : (
+            <select
+              id="detailList"
+              className="detail-select"
+              value={application.listId || ""}
+              onChange={(e) => onListChange(application.id, e.target.value || null)}
+            >
+              <option value="">Unsorted</option>
+              {lists.map((list) => (
+                <option key={list.id} value={list.id}>
+                  {list.name}
+                </option>
+              ))}
+            </select>
+          )}
         </div>
       </div>
 
@@ -164,31 +188,33 @@ export default function DetailPanel({
       <ul className="step-list">
         {tasks.map((task) => {
           const isSubmit = task.taskType === "submit";
+          const done = Boolean(task.completedAt);
           return (
             <li key={task.id} className="step-item">
-              <span
-                className={`step-check${task.completedAt ? " step-done" : ""}`}
-                onClick={readOnly ? undefined : () => onToggleTask(task.id)}
-              >
-                {task.completedAt ? "✓" : ""}
-              </span>
-              <span
-                className={`step-text${task.completedAt ? " step-text-done" : ""}`}
-              >
-                {task.title}
-              </span>
+              {/* A real checkbox, so keyboard and screen readers work;
+                  it is hidden and drawn as a box with the pencil tick */}
+              <input
+                id={`step-${task.id}`}
+                type="checkbox"
+                className="visually-hidden step-input"
+                checked={done}
+                onChange={() => onToggleTask(task.id)}
+                disabled={readOnly}
+              />
+              <label htmlFor={`step-${task.id}`} className="step-label">
+                <span className={`step-box${done ? " step-box--done" : ""}`} aria-hidden="true">
+                  {done && <img src={tick} alt="" className="step-tick" />}
+                </span>
+                <span className="step-text">{task.title}</span>
+              </label>
               <span className="step-meta">
-                {task.completedAt
-                  ? formatDate(task.completedAt)
-                  : isSubmit
-                    ? "always here"
-                    : ""}
+                {done ? `done ${formatDate(task.completedAt)}` : isSubmit ? "always here" : ""}
               </span>
               {!isSubmit && !readOnly && (
                 <button
                   className="ghost-btn ghost-btn--delete"
                   onClick={() => onDeleteTask(task.id)}
-                  title="Delete step"
+                  aria-label={`Delete step ${task.title}`}
                 >
                   ×
                 </button>
@@ -230,7 +256,7 @@ export default function DetailPanel({
 
       <h3 className="detail-section-title">Feedback</h3>
       {comments.length === 0 ? (
-        <p className="detail-muted">No feedback yet.</p>
+        <p className="detail-muted feedback-empty">No feedback yet.</p>
       ) : (
         <ul className="comment-list">
           {comments.map((c) => (
@@ -276,9 +302,11 @@ export default function DetailPanel({
       {application.postingText && (
         <>
           <h3 className="detail-section-title">Job posting</h3>
-          <p className="posting-text">{application.postingText}</p>
-          <button className="ghost-btn ghost-btn--accent">
-            Show full text ›
+          <p className={postingOpen ? "posting-text posting-text--open" : "posting-text"}>
+            {application.postingText}
+          </p>
+          <button className="ghost-btn ghost-btn--accent" onClick={() => setPostingOpen(!postingOpen)}>
+            {postingOpen ? "Show less" : "Show full text ›"}
           </button>
         </>
       )}

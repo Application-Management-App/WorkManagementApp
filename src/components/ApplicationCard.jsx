@@ -12,21 +12,21 @@ export default function ApplicationCard({ application, isSelected, onSelect }) {
   const statusClass = `status-${application.status.toLowerCase()}`;
 
   return (
-    <div
-      className={`card${isSelected ? " card-selected" : ""}`}
+    <button
+      className={`card card-button${isSelected ? " card-selected" : ""}`}
       onClick={() => onSelect(application)}
     >
-      <div>
-        <h4>{application.companyName}</h4>
-        <p>
-          {application.jobTitle}{" "}
+      <span className="card-main">
+        <span className="card-company">{application.companyName}</span>
+        <span className="card-meta">
+          {application.jobTitle && <span>{application.jobTitle}</span>}
           <span className="card-list">{application.listName || "Unsorted"}</span>
-        </p>
-      </div>
-      <div className="card-right">
+        </span>
+      </span>
+      <span className="card-right">
         <span className={`status-tag ${statusClass}`}>{application.status}</span>
-        <span className="arrow">›</span>
-      </div>
-    </div>
+        <span className="arrow" aria-hidden="true">›</span>
+      </span>
+    </button>
   );
 }
