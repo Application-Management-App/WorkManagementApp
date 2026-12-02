@@ -133,3 +133,24 @@ export async function updateTaskNumber(taskId, taskNumber) {
   task.set("taskNumber", taskNumber);
   await task.save();
 }
+
+/**
+ * When "Application sent" was ticked, for many applications at once
+ * (one query instead of one per application). Unticked ones are left out.
+ *
+ * @param {Array<string>} applicationIds - Parse IDs of the applications
+ * @returns {Promise<Object<string, Date>>} Application id -> sent date
+ */
+export async function getSentDates(applicationIds) {
+  if (applicationIds.length === 0) return {};
+  const Application = Parse.Object.extend("Application");
+  const query = new Parse.Query("Task");
+  query.containedIn("application", applicationIds.map((id) => Application.createWithoutData(id)));
+  query.equalTo("taskType", "submit");
+  query.exists("completedAt");
+  query.limit(1000);
+  const results = await query.find();
+  const dates = {};
+  for (const task of results) dates[task.get("application").id] = task.get("completedAt");
+  return dates;
+}

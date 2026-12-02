@@ -700,3 +700,20 @@ html, body { overflow-x: hidden; }
 @media (min-width: 1024px) {
   .settings-card { max-width: 640px; }
 }
+
+/* Pencil circle around the time in a reminder. It stretches with the text */
+.circled { position: relative; display: inline-block; padding: 0 var(--space-2); margin-left: var(--space-1); }
+.circle-scribble {
+  position: absolute;
+  left: -4px;
+  top: -9px;
+  width: calc(100% + 8px);
+  height: calc(100% + 18px);
+  pointer-events: none;
+}
+
+/* Ticked steps: crossed out and quieter, next to the pencil tick */
+.step-input:checked + .step-label .step-text { text-decoration: line-through; color: var(--muted); }
+
+/* Reminder text: 6 px between company and what is due, as in the Figma component */
+.reminder-company { margin-right: 6px; }

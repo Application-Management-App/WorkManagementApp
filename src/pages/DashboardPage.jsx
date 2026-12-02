@@ -11,6 +11,7 @@ import {
   createApplicationSentStep,
   updateTaskNumber,
   getTasksByApplication,
+  getSentDates,
   createTask,
   toggleTaskComplete,
   deleteTask,
@@ -22,6 +23,7 @@ import AddApplicationForm from "../components/AddApplicationForm.jsx";
 import ListsPanel from "../components/ListsPanel.jsx";
 import SettingsPanel from "../components/SettingsPanel.jsx";
 import underline from "../assets/underline.svg";
+import { buildReminders } from "../utilities/reminders.js";
 import { getComments, addComment, deleteComment } from "../services/commentService.js";
 import { getMyLists, createList, getSharedWithMe } from "../services/listService.js";
 
@@ -54,22 +56,14 @@ export default function DashboardPage({ user, onLogout }) {
   const [sharedApps, setSharedApps] = useState([]);
 
   /**
-   * Collect the first incomplete task per application for the reminders list.
-   * Iterates over all apps and queries their tasks to find the first
-   * one without a completedAt date.
+   * Work out the reminders (deadlines and follow-ups that are due) for the
+   * header band. The rules live in utilities/reminders.js.
    *
    * @param {Array<Object>} apps - List of application objects
    */
   async function refreshReminders(apps) {
-    const items = [];
-    for (const app of apps) {
-      const tasks = await getTasksByApplication(app.id);
-      const next = tasks.find((t) => t.completedAt == null);
-      if (next) {
-        items.push({ ...next, companyName: app.companyName, applicationId: app.id });
-      }
-    }
-    setReminders(items);
+    const sentDates = await getSentDates(apps.map((app) => app.id));
+    setReminders(buildReminders(apps, sentDates, new Date()));
   }
 
   /**
@@ -295,16 +289,17 @@ export default function DashboardPage({ user, onLogout }) {
       const result = await toggleTaskComplete(taskId);
       if (selectedApp) {
         const task = selectedTasks.find((t) => t.id === taskId);
-        if (
-          task &&
-          task.title === "Application sent" &&
-          result.completedAt !== null &&
-          selectedApp.status === "saved"
-        ) {
+        const isSentStep = task && task.taskType === "submit";
+        // FR3.5: ticking "Application sent" sets the status to applied,
+        // unticking it sets it back to saved
+        if (isSentStep && result.completedAt !== null && selectedApp.status === "saved") {
           await handleStatusChange(selectedApp.id, "applied");
+        } else if (isSentStep && result.completedAt === null && selectedApp.status === "applied") {
+          await handleStatusChange(selectedApp.id, "saved");
+        } else {
+          await refreshSelectedTasks(selectedApp.id);
+          await refreshReminders(applications);
         }
-        await refreshSelectedTasks(selectedApp.id);
-        await refreshReminders(applications);
       }
     } catch (err) {
       console.error("Failed to toggle task:", err);
@@ -353,11 +348,26 @@ export default function DashboardPage({ user, onLogout }) {
   async function handleStatusChange(applicationId, newStatus) {
     try {
       await updateApplicationStatus(applicationId, newStatus);
-      setApplications((prev) =>
-        prev.map((app) =>
-          app.id === applicationId ? { ...app, status: newStatus } : app
-        )
+
+      // FR3.5: keep "Application sent" in line with the status. A status that
+      // means the application went out ticks it, "saved" unticks it.
+      // "closed" leaves it as it is (a job can close before you applied).
+      const steps = await getTasksByApplication(applicationId);
+      const sentStep = steps.find((t) => t.taskType === "submit");
+      if (sentStep) {
+        const isSent = sentStep.completedAt !== null;
+        const meansSent = ["applied", "interview", "accepted", "rejected"].includes(newStatus);
+        if ((meansSent && !isSent) || (newStatus === "saved" && isSent)) {
+          await toggleTaskComplete(sentStep.id);
+        }
+      }
+
+      const updatedApps = applications.map((app) =>
+        app.id === applicationId ? { ...app, status: newStatus } : app
       );
+      setApplications(updatedApps);
+      // The status decides which reminders are due (e.g. no follow-up after an answer)
+      await refreshReminders(updatedApps);
       if (selectedApp?.id === applicationId) {
         setSelectedApp((prev) => ({ ...prev, status: newStatus }));
         await refreshSelectedTasks(applicationId);
@@ -631,7 +641,11 @@ export default function DashboardPage({ user, onLogout }) {
           <section className="reminders" aria-labelledby="remindersHeading">
             <h2 id="remindersHeading" className="visually-hidden">Next steps</h2>
             {reminders.map((task) => (
-              <ReminderCard key={task.id} task={task} onOpen={handleOpenReminder} />
+              <ReminderCard
+                key={`${task.applicationId}-${task.kind}`}
+                reminder={task}
+                onOpen={handleOpenReminder}
+              />
             ))}
           </section>
         )}
