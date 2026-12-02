@@ -92,6 +92,7 @@ export async function createApplication(data) {
   application.set("jobTitle", data.jobTitle || "");
   application.set("url", data.url || "");
   application.set("notes", data.notes || "");
+  application.set("postingText", data.postingText || "");
   if (data.deadline) application.set("deadline", new Date(data.deadline));
   application.set("status", "saved");
   setList(application, data.listId);
@@ -158,6 +159,7 @@ export async function updateApplication(applicationId, data) {
   if (data.jobTitle !== undefined) application.set("jobTitle", data.jobTitle);
   if (data.url !== undefined) application.set("url", data.url);
   if (data.notes !== undefined) application.set("notes", data.notes);
+  if (data.postingText !== undefined) application.set("postingText", data.postingText);
   if (data.listId !== undefined) {
     setList(application, data.listId);
     // Moving to another list changes who may read it, for its steps too

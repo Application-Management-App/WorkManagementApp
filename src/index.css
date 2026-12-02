@@ -18,8 +18,11 @@
   --pink: #FF8FD0;
   --lime: #C8F25A;
   --grey: #E4DDD2;
-  --danger: #d32f2f;
-  --danger-dark: #b71c1c;
+  --check-tint: #EEF1FD;
+  --green: #246E40;
+  --green-tint: #DDF0E3;
+  --red: #B42335;
+  --red-tint: #F8DEDE;
 
   /* Spacing scale (4px base) */
   --space-1: 4px;  --space-2: 8px;   --space-3: 12px;
@@ -32,7 +35,23 @@
 
   /* Typography */
   --font: "Archivo", system-ui, sans-serif;
+
+  /* Solid neo-brutalist shadows (hand-in 3 effect styles) */
+  --shadow-hover: 4px 4px 0 var(--charcoal);
+  --shadow-pressed: inset 4px 4px 0 rgba(41, 37, 33, 0.55);
+  /* Keyboard focus: cream gap, then a charcoal ring */
+  --focus-ring: 0 0 0 3px var(--cream), 0 0 0 5px var(--charcoal);
 }
+
+/* ============================================================
+   Text styles (hand-in 3): h1, h2, h3, body, label, button, meta
+   ============================================================ */
+
+h1, .text-h1 { font-size: 28px; line-height: 32px; font-weight: 800; font-stretch: 125%; }
+h2, .text-h2 { font-size: 20px; line-height: 26px; font-weight: 800; font-stretch: 125%; }
+h3, .text-h3 { font-size: 17px; line-height: 22px; font-weight: 700; }
+.text-label  { font-size: 14px; line-height: 20px; font-weight: 600; }
+.text-meta   { font-size: 13px; line-height: 18px; font-weight: 400; }
 
 /* ============================================================
    Reset & base styles
@@ -44,8 +63,12 @@ body {
   font-family: var(--font);
   color: var(--charcoal);
   background: var(--cream);
-  line-height: 1.5;
+  font-size: 16px;
+  line-height: 24px;
 }
+
+/* Keyboard focus is always visible; mouse clicks do not show the ring */
+:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 
 /* ============================================================
    Page layout — outer wrapper and sticky header band
@@ -57,16 +80,21 @@ body {
   padding: 0 var(--space-4);
 }
 
-/* Purple banner at the top — sticky so it stays visible on scroll */
+/* Periwinkle header band across the full width: navigation, page title
+   with the pencil underline, and the reminders (like Test_Screen in Figma) */
 .header-band {
-  position: sticky;
-  top: 0;
-  z-index: 100;
   background: var(--periwinkle);
-  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
-  padding: var(--space-4);
-  margin: 0 calc(-1 * var(--space-4)) var(--space-5);
+  padding: calc(var(--space-4) + env(safe-area-inset-top, 0px)) var(--space-4) var(--space-5);
+  margin: 0 calc(-1 * var(--space-4)) var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
 }
+
+.page-title { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); }
+.page-title h1 { display: inline-flex; flex-direction: column; gap: 6px; }
+.title-underline { width: 100%; height: 14px; }
+.reminders { display: flex; flex-direction: column; gap: var(--space-2); }
 
 /* Top navigation bar inside the header band */
 .top-bar, .dashboard-header {
@@ -77,8 +105,7 @@ body {
 
 /* Dashboard section headings */
 .dashboard-header    { margin-bottom: var(--space-4); }
-.dashboard-header h2 { font-size: 1.25rem; }
-.dashboard h3        { margin-top: var(--space-6); margin-bottom: var(--space-3); }
+.section-title       { margin-bottom: var(--space-3); }
 
 /* Detail panel hidden by default on mobile (shown via .mobile-detail-open) */
 .detail-panel { display: none; }
@@ -88,24 +115,41 @@ body {
    Buttons — primary, secondary, danger, small variants
    ============================================================ */
 
+/* Button (hand-in 3): Regular 44 px, Large 56 px; hover, pressed,
+   keyboard focus and disabled states */
 .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 var(--space-5);
   border: 2px solid var(--charcoal);
   border-radius: var(--radius-pill);
-  padding: var(--space-2) var(--space-4);
-  cursor: pointer;
   font: inherit;
-  font-size: 0.875rem;
-  font-weight: 600;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 700;
+  color: var(--charcoal);
   white-space: nowrap;
+  cursor: pointer;
 }
 
-.btn:hover     { box-shadow: 3px 3px 0 var(--charcoal); }
-.btn-secondary { background: var(--card); }
-.btn-primary   { background: var(--orange); }
-.btn-add       { padding: var(--space-2) var(--space-5); }
-.btn-sm        { padding: var(--space-1) var(--space-3); font-size: 0.8rem; }
-.btn-danger    { background: var(--danger); color: #fff; border: none; }
-.btn-danger:hover { background: var(--danger-dark); }
+@media (hover: hover) {
+  .btn:hover        { box-shadow: var(--shadow-hover); }
+}
+.btn:active         { box-shadow: var(--shadow-pressed); }
+.btn:focus-visible  { box-shadow: var(--focus-ring); }
+.btn:disabled       { background: var(--grey); border-color: var(--border); color: var(--muted); box-shadow: none; cursor: default; }
+.btn-secondary      { background: var(--card); }
+.btn-primary        { background: var(--orange); }
+.btn-large          { min-height: 56px; padding: 0 28px; }
+/* Small buttons keep the 44 px touch target; the name stays for now */
+.btn-sm             { }
+/* Destructive actions are text buttons in red, not filled buttons */
+.btn-danger         { background: none; border: none; color: var(--red); text-decoration: underline; padding: 0 var(--space-2); }
+@media (hover: hover) {
+  .btn-danger:hover { box-shadow: none; color: var(--charcoal); }
+}
 
 /* Edit + Delete buttons row in detail panel header */
 .detail-actions { display: flex; gap: var(--space-2); }
@@ -118,12 +162,16 @@ body {
   background: none;
   border: none;
   font: inherit;
+  font-weight: 600;
   cursor: pointer;
-  padding: var(--space-2) 0;
-  color: var(--muted);
+  min-height: 44px;
+  padding: 0;
+  color: var(--charcoal);
 }
 
-.ghost-btn:hover      { color: var(--charcoal); }
+@media (hover: hover) {
+  .ghost-btn:hover    { text-decoration: underline; }
+}
 .ghost-btn--accent    { color: var(--indigo); font-weight: 600; }
 .ghost-btn--delete    { font-size: 1.1rem; padding: 0 var(--space-1); }
 
@@ -131,22 +179,28 @@ body {
    Cards — application cards and reminder cards in the sidebar
    ============================================================ */
 
+/* Application row (hand-in 3): 12/16 padding, company in h3, a meta line
+   with job title (charcoal) and list (muted), status tag and › */
 .card {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
-  padding: var(--space-4);
+  padding: var(--space-3) var(--space-4);
   margin-bottom: var(--space-2);
   cursor: pointer;
 }
 
-.card:hover    { border-color: var(--charcoal); }
+@media (hover: hover) {
+  .card:hover  { border-color: var(--charcoal); }
+}
 .card-selected { border-color: var(--indigo); background: var(--periwinkle-tint); }
-.card p        { color: var(--muted); }
-.card h4       { margin-bottom: var(--space-1); }
+.card h4       { font-size: 17px; line-height: 22px; font-weight: 700; }
+.card p        { font-size: 13px; line-height: 18px; color: var(--charcoal); }
 
 /* Right side of card: status tag + arrow */
 .card-right {
@@ -156,12 +210,11 @@ body {
   flex-shrink: 0;
 }
 
-.arrow                        { color: var(--muted); font-size: 1.25rem; }
+.arrow                        { color: var(--charcoal); font-size: 17px; font-weight: 700; }
 
-/* Reminder cards use pink background */
-.card-reminder                { background: var(--pink); }
-.card-reminder p,
-.card-reminder .arrow         { color: var(--charcoal); }
+/* Reminder (hand-in 3): pink, no border, body text */
+.card-reminder                { background: var(--pink); border: none; margin-bottom: 0; }
+.card-reminder p              { font-size: 16px; line-height: 24px; color: var(--charcoal); }
 
 /* ============================================================
    Status tags — colour-coded pills per application status
@@ -170,8 +223,9 @@ body {
 .status-tag {
   border-radius: var(--radius-pill);
   padding: var(--space-1) var(--space-3);
+  font-size: 14px;
+  line-height: 20px;
   font-weight: 600;
-  font-size: 0.8rem;
   white-space: nowrap;
   color: var(--charcoal);
 }
@@ -194,7 +248,7 @@ body {
   margin-bottom: var(--space-4);
 }
 
-.detail-muted { color: var(--muted); font-size: 0.9rem; }
+.detail-muted { color: var(--muted); font-size: 13px; line-height: 18px; }
 
 /* Status dropdown area */
 .detail-selectors {
@@ -206,16 +260,7 @@ body {
 .detail-select-group       { flex: 1; }
 .detail-select-group label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: var(--space-1); }
 
-.detail-select {
-  width: 100%;
-  padding: var(--space-2) var(--space-3);
-  border: 1.5px solid var(--border);
-  border-radius: var(--radius-md);
-  font: inherit;
-  background: var(--card);
-  color: var(--charcoal);
-  cursor: pointer;
-}
+.detail-select { width: 100%; cursor: pointer; }
 
 /* Section dividers within the detail panel (Details, Steps, etc.) */
 .detail-section-title {
@@ -244,31 +289,36 @@ body {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-2) 0;
   border-bottom: 1px solid var(--line);
 }
 
 .step-item:last-child { border-bottom: none; }
 
-/* Checkbox square */
-.step-check {
-  width: 22px; height: 22px;
-  border: 2px solid var(--border);
-  border-radius: var(--radius-sm);
+/* Step (hand-in 3): a real checkbox, drawn as a 24 px box with an indigo
+   border; ticked = light fill plus the pencil tick. The whole label is the
+   tap area (44 px). */
+.step-label {
+  flex: 1;
   display: flex;
   align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  font-size: 0.8rem;
+  gap: var(--space-3);
+  min-height: 44px;
   cursor: pointer;
 }
-
-.step-check:hover { border-color: var(--indigo); }
-.step-done        { background: var(--charcoal); border-color: var(--charcoal); color: var(--card); }
-.step-done:hover  { background: var(--muted); border-color: var(--muted); }
-.step-text      { flex: 1; }
-.step-text-done { text-decoration: line-through; color: var(--muted); }
-.step-meta      { color: var(--muted); font-size: 0.8rem; white-space: nowrap; }
+.step-box {
+  position: relative;
+  width: 24px; height: 24px;
+  flex-shrink: 0;
+  background: var(--card);
+  border: 2px solid var(--indigo);
+  border-radius: var(--radius-sm);
+}
+.step-box--done { background: var(--check-tint); }
+.step-tick { position: absolute; left: 1px; top: -5px; width: 26px; height: 26px; max-width: none; }
+.step-input:focus-visible + .step-label .step-box { box-shadow: var(--focus-ring); }
+.step-input:disabled + .step-label { cursor: default; }
+.step-text { flex: 1; }
+.step-meta { color: var(--muted); font-size: 13px; line-height: 18px; white-space: nowrap; }
 
 /* Inline form for adding a new step */
 .add-step-form {
@@ -278,19 +328,7 @@ body {
   margin-top: var(--space-2);
 }
 
-.add-step-input {
-  flex: 1;
-  padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  font: inherit;
-  font-size: 0.9rem;
-}
-
-.add-step-input:focus {
-  outline: none;
-  border-color: var(--indigo);
-}
+.add-step-input { flex: 1; }
 
 /* Truncated job posting preview */
 .posting-text {
@@ -320,42 +358,56 @@ body {
 }
 
 .form-field label {
-  font-size: 0.85rem;
+  font-size: 14px;
+  line-height: 20px;
   font-weight: 600;
-  color: var(--muted);
+  color: var(--charcoal);
 }
 
+/* Input (hand-in 3): 44 px, radius 10, 1.5 px border; focus = 2 px charcoal
+   plus the focus ring; error = 2 px red plus a message */
 .form-field input,
-.form-field textarea {
-  padding: var(--space-2) var(--space-3);
+.form-field textarea,
+.form-field select,
+.detail-select,
+.add-step-input,
+.comment-form textarea {
+  min-height: 44px;
+  padding: 0 var(--space-3);
   border: 1.5px solid var(--border);
   border-radius: var(--radius-md);
   font: inherit;
-  font-size: 0.95rem;
+  font-size: 16px;
   background: var(--card);
   color: var(--charcoal);
 }
 
+.form-field textarea,
+.comment-form textarea { padding: var(--space-3); resize: vertical; }
+
 .form-field input:focus,
-.form-field textarea:focus {
+.form-field textarea:focus,
+.form-field select:focus,
+.detail-select:focus,
+.add-step-input:focus,
+.comment-form textarea:focus {
   outline: none;
-  border-color: var(--indigo);
+  border: 2px solid var(--charcoal);
+  box-shadow: none;
 }
 
-.form-field textarea {
-  resize: vertical;
-}
+.form-field input[aria-invalid="true"] { border: 2px solid var(--red); }
 
 /* ============================================================
    Floating add button — fixed on mobile, static on desktop
    ============================================================ */
 
+/* "+ Add": Large button, 16 px from the right and above the home indicator */
 .btn-add {
   position: fixed;
-  bottom: var(--space-5);
-  right: var(--space-5);
+  bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+  right: var(--space-4);
   z-index: 100;
-  box-shadow: 3px 3px 0 var(--charcoal);
 }
 
 /* ============================================================
@@ -386,25 +438,9 @@ body {
 
 /* Desktop: side-by-side layout with sticky detail panel */
 @media (min-width: 1024px) {
-  .btn-add {
-    position: static;
-    box-shadow: none;
-  }
+  .btn-add { position: static; }
 
-  .btn-add:hover {
-    box-shadow: 3px 3px 0 var(--charcoal);
-  }
-
-  .header-band {
-    margin: 0 0 var(--space-5);
-    border-radius: var(--radius-lg);
-    padding: var(--space-4) var(--space-5);
-  }
-
-  .btn    { font-size: 1rem; }
-  .btn-sm { font-size: 0.875rem; }
-
-  .dashboard-header h2 { font-size: 1.5rem; }
+  .header-band { padding: var(--space-5); }
 
   /* Two-column layout: application list + detail panel */
   .dashboard-container { display: flex; gap: var(--space-6); }
@@ -449,7 +485,7 @@ body {
 .auth-page h1 { margin-bottom: var(--space-5); }
 .auth-page .btn { width: 100%; margin-top: var(--space-3); }
 
-.form-error { color: var(--danger); font-weight: 600; }
+.form-error { color: var(--red); font-size: 14px; line-height: 20px; font-weight: 600; }
 
 .top-bar-actions { display: flex; align-items: center; gap: var(--space-2); }
 .top-bar-user { font-weight: 600; }
@@ -461,13 +497,7 @@ body {
 .card-button { width: 100%; font: inherit; color: inherit; text-align: left; }
 .card-list { color: var(--muted); margin-left: var(--space-2); }
 
-.form-field select {
-  font: inherit;
-  padding: var(--space-2) var(--space-3);
-  border: 1.5px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--card);
-}
+
 
 /* ============================================================
    Sharing
@@ -495,14 +525,7 @@ body {
 .comment-head { display: flex; align-items: center; gap: var(--space-2); }
 .comment-head .ghost-btn { margin-left: auto; }
 .comment-form { display: flex; flex-direction: column; gap: var(--space-2); align-items: flex-start; }
-.comment-form textarea {
-  width: 100%;
-  font: inherit;
-  padding: var(--space-2) var(--space-3);
-  border: 1.5px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--card);
-}
+.comment-form textarea { width: 100%; }
 .visually-hidden {
   position: absolute; width: 1px; height: 1px; overflow: hidden;
   clip: rect(0 0 0 0); white-space: nowrap;
@@ -524,3 +547,156 @@ body {
   border: 2px solid var(--card);
 }
 .avatar + .avatar { margin-left: -8px; }
+
+/* ============================================================
+   Layout pass: rows as buttons, lists screen, sharing, settings, detail
+   ============================================================ */
+
+/* Nothing may be wider than the screen, or "+ Add" slides out of view */
+html, body { overflow-x: hidden; }
+.top-bar { gap: var(--space-2); }
+
+/* Application row is a real button */
+.card-button { width: 100%; font: inherit; color: inherit; text-align: left; }
+.card-main { display: flex; flex-direction: column; min-width: 0; }
+.card-company { font-size: 17px; line-height: 22px; font-weight: 700; }
+.card-meta { display: flex; flex-wrap: wrap; column-gap: var(--space-2); font-size: 13px; line-height: 18px; }
+.card-list { color: var(--muted); margin-left: 0; }
+.card-reminder { font-size: 16px; line-height: 24px; }
+
+/* Lists screen (wireframe 04) */
+.new-list-form { display: flex; flex-direction: column; gap: var(--space-3); margin-bottom: var(--space-5); }
+.button-row { display: flex; gap: var(--space-2); }
+.dashboard .section-title { margin-top: var(--space-5); }
+.dashboard .section-title:first-child { margin-top: 0; }
+.list-card { cursor: default; }
+.list-open {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background: none;
+  border: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.list-name { font-size: 17px; line-height: 22px; font-weight: 700; }
+.list-share { color: var(--indigo); text-decoration: underline; padding: 0 var(--space-2); }
+.avatars { margin-right: 0; }
+
+/* Sharing box under a list row (wireframe 04b0) */
+.share-box { display: flex; flex-direction: column; gap: var(--space-3); align-items: flex-start; margin-bottom: var(--space-2); }
+.share-form { width: 100%; display: flex; flex-direction: column; gap: var(--space-2); }
+.share-input-row { display: flex; gap: var(--space-2); }
+.share-input-row input { flex: 1; min-width: 0; }
+.member-list { width: 100%; margin-top: 0; }
+.member-row { min-height: 44px; border-bottom: 1px solid var(--line); }
+
+/* Settings */
+.settings-card { cursor: default; flex-wrap: wrap; }
+.settings-card:hover { border-color: var(--line); }
+
+/* Detail view (wireframe 06c): status and list side by side */
+.detail-header { gap: var(--space-3); align-items: flex-start; }
+.detail-selectors { gap: var(--space-3); }
+.detail-select-group { min-width: 0; }
+.detail-select-group label { font-size: 14px; line-height: 20px; font-weight: 600; color: var(--charcoal); }
+.posting-text--open { display: block; -webkit-line-clamp: unset; overflow: visible; }
+.delete-application { margin-top: var(--space-5); }
+
+/* Feedback */
+.feedback-empty { margin-bottom: var(--space-3); }
+.comment-form { margin-top: var(--space-3); }
+
+/* "Applications" heading with "+ Add" next to it on desktop */
+.section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-3); }
+.section-header .section-title { margin: 0; }
+
+/* Dropdowns: our own arrow with room to the border. The open list is drawn
+   by the browser; Chrome can style it (appearance: base-select), other
+   browsers keep their own list. */
+.form-field select,
+.detail-select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 40px;
+  line-height: 24px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23292521' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 16px center;
+}
+.form-field select:disabled,
+.detail-select:disabled { background-image: none; color: var(--muted); }
+
+@supports (appearance: base-select) {
+  .form-field select,
+  .detail-select,
+  .form-field select::picker(select),
+  .detail-select::picker(select) { appearance: base-select; }
+  /* keep the chosen value vertically centred in the 44 px field */
+  .form-field select,
+  .detail-select { display: flex; align-items: center; }
+  .form-field select::picker-icon,
+  .detail-select::picker-icon { display: none; }
+  .form-field select::picker(select),
+  .detail-select::picker(select) {
+    border: 2px solid var(--charcoal);
+    border-radius: var(--radius-md);
+    background: var(--card);
+    padding: var(--space-1) 0;
+    box-shadow: var(--shadow-hover);
+  }
+  .form-field select option,
+  .detail-select option {
+    min-height: 44px;
+    padding: var(--space-2) var(--space-4);
+    font-size: 16px;
+  }
+  .form-field select option:checked,
+  .detail-select option:checked { background: var(--periwinkle-tint); font-weight: 600; }
+  .form-field select option::checkmark,
+  .detail-select option::checkmark { display: none; }
+}
+
+/* Feedback: room above the button, no line under the last comment */
+.comment-form { gap: var(--space-3); }
+.comment:last-child { border-bottom: none; }
+
+
+/* Initials circle for the logged-in user, styled like a button */
+.account-button {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 2px solid var(--charcoal);
+  background: var(--card);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--charcoal);
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .account-button:hover { box-shadow: var(--shadow-hover); }
+}
+.account-button:active { box-shadow: var(--shadow-pressed); }
+
+/* Desktop: more room to the browser edge. The header band still runs
+   across the full width; its content lines up with the page content. */
+@media (min-width: 1024px) {
+  .page-layout { padding: 0 var(--space-7) var(--space-7); }
+  .header-band {
+    margin: 0 calc(-1 * var(--space-7)) var(--space-6);
+    padding: var(--space-6) var(--space-7) var(--space-5);
+  }
+}
+
+/* Settings on desktop: a readable width instead of the full page */
+@media (min-width: 1024px) {
+  .settings-card { max-width: 640px; }
+}
