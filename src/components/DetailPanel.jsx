@@ -2,7 +2,7 @@ import { useState } from "react";
 import tick from "../assets/tick.svg";
 
 /** All possible application statuses for the status dropdown */
-const STATUSES = ["saved", "applied", "interview", "accepted", "rejected", "closed"];
+const STATUSES = ["saved", "applied", "interview", "accepted", "rejected", "inactive"];
 
 /**
  * Format a date value to a readable string (e.g. "21 Nov 2026").
@@ -153,6 +153,19 @@ export default function DetailPanel({
         </div>
       </div>
 
+
+
+
+
+      {application.deadline && (
+        <>
+          /** Place reminder here */
+        </>
+      )}
+      
+
+
+
       <h3 className="detail-section-title">Details</h3>
       <dl className="detail-list">
         {application.deadline && (
@@ -173,6 +186,42 @@ export default function DetailPanel({
               >
                 {application.url.replace(/^https?:\/\//, "")}
               </a>
+            </dd>
+          </>
+        )}
+        {application.contact && (
+          <>
+            <dt>Contact</dt>
+            <dd>
+              {application.contact.contactName}
+
+              {(application.contact.contactEmail || application.contact.contactPhoneNumber) && (
+                <>
+                  {application.contact.contactName && <br/>}
+
+                  {application.contact.contactEmail && (
+                    <a
+                      href={`mailto:${application.contact.contactEmail}`}
+                      className="detail-link"
+                    >
+                      {application.contact.contactEmail}
+                    </a>
+                  )}
+                  
+                  {application.contact.contactEmail && application.contact.contactPhoneNumber && (
+                    <span>&nbsp;&nbsp;-&nbsp;&nbsp;</span>
+                  )}
+
+                  {application.contact.contactPhoneNumber && (
+                    <a
+                      href={`tel:${application.contact.contactPhoneNumber.replace(/\s+/g, "")}`}
+                      className="detail-link"
+                    >
+                      {application.contact.contactPhoneNumber}
+                    </a>
+                  )}
+                </>
+              )}
             </dd>
           </>
         )}
@@ -301,7 +350,7 @@ export default function DetailPanel({
 
       {application.postingText && (
         <>
-          <h3 className="detail-section-title">Job posting</h3>
+          <h3 className="detail-section-title">Job Description</h3>
           <p className={postingOpen ? "posting-text posting-text--open" : "posting-text"}>
             {application.postingText}
           </p>

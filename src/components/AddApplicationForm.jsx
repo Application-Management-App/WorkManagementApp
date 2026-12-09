@@ -22,6 +22,12 @@ export default function AddApplicationForm({ initialData, onSubmit, onCancel, on
   const isEditing = Boolean(initialData);
 
   const [companyName, setCompanyName] = useState(initialData?.companyName || "");
+
+  //const [contact, setContact] = useState(initialData?.contact || {contactName: "",contactEmail: "",contactPhoneNumber: ""});
+  const [contactName, setContactName] = useState(initialData?.contact.contactName || "");
+  const [contactEmail, setContactEmail] = useState(initialData?.contact.contactEmail || "");
+  const [contactPhoneNumber, setContactPhoneNumber] = useState(initialData?.contact.contactPhoneNumber || "");
+
   const [jobTitle, setJobTitle] = useState(initialData?.jobTitle || "");
   const [url, setUrl] = useState(initialData?.url || "");
   const [deadline, setDeadline] = useState(
@@ -38,6 +44,11 @@ export default function AddApplicationForm({ initialData, onSubmit, onCancel, on
 
   const [companyError, setCompanyError] = useState("");
 
+  /** Calculates all  */
+  function matchContactPersonDetails() {
+
+  }
+
   /** Validates required fields and calls onSubmit with trimmed data */
   function handleSubmit(e) {
     e.preventDefault();
@@ -50,6 +61,11 @@ export default function AddApplicationForm({ initialData, onSubmit, onCancel, on
 
     onSubmit({
       companyName: companyName.trim(),
+      contact: {
+        contactName: contactName.trim() || "",
+        contactEmail: contactEmail.trim() || "",
+        contactPhoneNumber: contactPhoneNumber.trim() || ""
+      },
       jobTitle: jobTitle.trim(),
       url: url.trim(),
       deadline: deadline || null,
@@ -75,6 +91,8 @@ export default function AddApplicationForm({ initialData, onSubmit, onCancel, on
       </div>
 
       <form className="add-app-form" onSubmit={handleSubmit}>
+        <h3 className="detail-section-title">Application Details</h3>
+
         <div className="form-field">
           <label htmlFor="companyName">Company *</label>
           <input
@@ -106,6 +124,16 @@ export default function AddApplicationForm({ initialData, onSubmit, onCancel, on
         </div>
 
         <div className="form-field">
+          <label htmlFor="deadline">Deadline</label>
+          <input
+            id="deadline"
+            type="date"
+            value={deadline}
+            onChange={(e) => setDeadline(e.target.value)}
+          />
+        </div>
+
+        <div className="form-field">
           <label htmlFor="jobTitle">Job title</label>
           <input
             id="jobTitle"
@@ -128,16 +156,6 @@ export default function AddApplicationForm({ initialData, onSubmit, onCancel, on
         </div>
 
         <div className="form-field">
-          <label htmlFor="deadline">Deadline</label>
-          <input
-            id="deadline"
-            type="date"
-            value={deadline}
-            onChange={(e) => setDeadline(e.target.value)}
-          />
-        </div>
-
-        <div className="form-field">
           <label htmlFor="postingText">Job posting text</label>
           <textarea
             id="postingText"
@@ -149,7 +167,7 @@ export default function AddApplicationForm({ initialData, onSubmit, onCancel, on
         </div>
 
         <div className="form-field">
-          <label htmlFor="notes">Notes</label>
+          <label htmlFor="notes">Notes to yourself</label>
           <textarea
             id="notes"
             value={notes}
@@ -158,6 +176,41 @@ export default function AddApplicationForm({ initialData, onSubmit, onCancel, on
             rows={3}
           />
         </div>
+
+        <h3 className="detail-section-title">Contact Person</h3>
+        <div className="form-field">
+          <label htmlFor="contactName">Contact Name</label>
+          <input
+            id="contactName"
+            type="text"
+            value={contactName}
+            onChange={(e) => setContactName(e.target.value)}
+            placeholder="e.g. Jan"
+          />
+        </div>
+
+        <div className="form-field">
+          <label htmlFor="contactEmail">Email</label>
+          <input
+            id="contactEmail"
+            type="text"
+            value={contactEmail}
+            onChange={(e) => setContactEmail(e.target.value)}
+            placeholder="e.g. name@mail.com"
+          />
+        </div>
+
+        <div className="form-field">
+          <label htmlFor="contactPhoneNumber">Phone Number</label>
+          <input
+            id="contactPhoneNumber"
+            type="text"
+            value={contactPhoneNumber}
+            onChange={(e) => setContactPhoneNumber(e.target.value)}
+            placeholder="e.g. +45 00 00 00 00"
+          />
+        </div>
+        <br/>
 
         <button type="submit" className="btn btn-primary">
           {isEditing ? "Save changes" : "Save application"}

@@ -70,7 +70,7 @@ export function buildReminders(applications, sentDates, today) {
   const followUps = [];
 
   for (const app of applications) {
-    if (["rejected", "accepted", "closed"].includes(app.status)) continue;
+    if (["rejected", "accepted", "inactive"].includes(app.status)) continue;
     const sent = sentDates[app.id];
 
     if (!sent) {

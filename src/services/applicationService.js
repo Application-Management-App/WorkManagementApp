@@ -29,9 +29,16 @@ export async function getApplications() {
  * @returns {Object}
  */
 function toPlainApplication(app) {
+  const contact = app.get("contact") || {};
+
   return {
     id: app.id,
     companyName: app.get("companyName"),
+    contact: {
+      contactName: contact.contactName || "",
+      contactEmail: contact.contactEmail || "",
+      contactPhoneNumber: contact.contactPhoneNumber || ""
+    },
     jobTitle: app.get("jobTitle"),
     url: app.get("url"),
     postingText: app.get("postingText"),
@@ -97,6 +104,13 @@ export async function createApplication(data) {
   application.set("status", "saved");
   setList(application, data.listId);
 
+  const contact = application.get("contact") || {};
+  application.set("contact", {
+    contactName: contact.contactName || "",
+    contactEmail: contact.contactEmail || "",
+    contactPhoneNumber: contact.contactPhoneNumber || ""
+  });
+
   // The logged-in user owns the application and may change it. If it goes
   // into a shared list, the list's members may read it too.
   application.set("owner", Parse.User.current());
@@ -107,6 +121,7 @@ export async function createApplication(data) {
   return {
     id: result.id,
     companyName: result.get("companyName"),
+    contact: result.get("contact"),
     jobTitle: result.get("jobTitle"),
     url: result.get("url"),
     postingText: result.get("postingText"),
@@ -152,10 +167,12 @@ export async function updateApplicationStatus(applicationId, newStatus) {
 export async function updateApplication(applicationId, data) {
   const Application = Parse.Object.extend("Application");
   const query = new Parse.Query(Application);
-
+  
   const application = await query.get(applicationId);
+  //const contact = application.get("contact") || {};
 
   if (data.companyName !== undefined) application.set("companyName", data.companyName);
+  if (data.contact !== undefined) application.set("contact", data.contact);
   if (data.jobTitle !== undefined) application.set("jobTitle", data.jobTitle);
   if (data.url !== undefined) application.set("url", data.url);
   if (data.notes !== undefined) application.set("notes", data.notes);
@@ -188,6 +205,7 @@ export async function updateApplication(applicationId, data) {
   return {
     id: application.id,
     companyName: application.get("companyName"),
+    contact: application.get("contact"),
     jobTitle: application.get("jobTitle"),
     url: application.get("url"),
     postingText: application.get("postingText"),

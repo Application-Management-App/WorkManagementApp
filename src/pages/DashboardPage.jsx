@@ -446,6 +446,11 @@ export default function DashboardPage({ user, onLogout }) {
   }
 
   /**
+   * Delete a whole list and moving its contents to unsorted
+   * 
+   */
+
+  /**
    * Delete a single task and refresh the task list and reminders.
    *
    * @param {string} taskId - Parse object ID of the task to delete
