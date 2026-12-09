@@ -38,5 +38,33 @@ export async function clearDatabase() {
     apps = await appQuery.find();
   }
 
+  // Then the contacts
+  const ContactPerson = Parse.Object.extend("ContactPerson");
+  let contactQuery = new Parse.Query(ContactPerson);
+  contactQuery.limit(1000);
+  let contacts = await contactQuery.find();
+
+  while (contacts.length > 0) {
+    await Parse.Object.destroyAll(contacts);
+    console.log(`  Deleted ${contacts.length} contact people`);
+    contactQuery = new Parse.Query(ContactPerson);
+    contactQuery.limit(1000);
+    contacts = await contactQuery.find();
+  }
+
+  // Lastly, delete all companies
+  const Company = Parse.Object.extend("Company");
+  let companyQuery = new Parse.Query(Company);
+  companyQuery.limit(1000);
+  let companies = await companyQuery.find();
+
+  while (companies.length > 0) {
+    await Parse.Object.destroyAll(companies);
+    console.log(`  Deleted ${companies.length} companies`);
+    companyQuery = new Parse.Query(Company);
+    companyQuery.limit(1000);
+    companies = await companyQuery.find();
+  }
+
   console.log("Database cleared!");
 }

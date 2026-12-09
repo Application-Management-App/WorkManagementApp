@@ -34,6 +34,8 @@ const formatDate = (d) =>
  * @param {Function} props.onToggleTask - Toggle task completion (taskId)
  * @param {Function} props.onAddTask - Add a new custom task (title)
  * @param {Function} props.onDeleteTask - Delete a task (taskId)
+ * @param {Function} props.onAddFile - Add a new file
+ * @param {Function} props.onDeleteFile - Delete a file
  * @param {Function} props.onStatusChange - Change application status (appId, newStatus)
  * @param {Function} props.onEdit - Enter edit mode for this application
  * @param {Function} [props.onBack] - Mobile back button handler
@@ -65,10 +67,14 @@ export default function DetailPanel({
   backLabel = "All applications",
   lists = [],
   onListChange,
+  files = [],
+  onAddFile,
+  onDeleteFile,
 }) {
   const [newStepTitle, setNewStepTitle] = useState("");
   const [newComment, setNewComment] = useState("");
   const [showAddStep, setShowAddStep] = useState(false);
+  const [showAddFile, setShowAddFile] = useState(false);
   const [postingOpen, setPostingOpen] = useState(false);
 
   if (!application) return null;
@@ -79,6 +85,10 @@ export default function DetailPanel({
     onAddTask(newStepTitle.trim());
     setNewStepTitle("");
     setShowAddStep(false);
+  }
+
+  function handleAddFile() {
+
   }
 
   /** Post a comment, then empty the field */
@@ -104,7 +114,7 @@ export default function DetailPanel({
 
       <div className="detail-header">
         <div>
-          <h2>{application.companyName}</h2>
+          <h2>{application.company.get("companyName")}</h2>
           {application.jobTitle && <p className="text-meta">{application.jobTitle}</p>}
         </div>
         {!readOnly && (
@@ -168,69 +178,76 @@ export default function DetailPanel({
 
       <h3 className="detail-section-title">Details</h3>
       <dl className="detail-list">
-        {application.deadline && (
+        {application.deadline || application.url || application.contactPeople || application.notes ? (
           <>
-            <dt>Deadline</dt>
-            <dd>{formatDate(application.deadline)}</dd>
-          </>
-        )}
-        {application.url && (
-          <>
-            <dt>Posting</dt>
-            <dd>
-              <a
-                href={application.url}
-                className="detail-link"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {application.url.replace(/^https?:\/\//, "")}
-              </a>
-            </dd>
-          </>
-        )}
-        {application.contact && (
-          <>
-            <dt>Contact</dt>
-            <dd>
-              {application.contact.contactName}
+            {application.deadline && (
+              <>
+                <dt>Deadline</dt>
+                <dd>{formatDate(application.deadline)}</dd>
+              </>
+            )}
+            {application.url && (
+              <>
+                <dt>Posting</dt>
+                <dd>
+                  <a
+                    href={application.url}
+                    className="detail-link"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {application.url.replace(/^https?:\/\//, "")}
+                  </a>
+                </dd>
+              </>
+            )}
+            {application.contactPeople && (
+              <>
+                <dt>Contact</dt>
+                <dd>
+                  {application.contactPeople.get("contactName")}
 
-              {(application.contact.contactEmail || application.contact.contactPhoneNumber) && (
-                <>
-                  {application.contact.contactName && <br/>}
+                  {(application.contactPeople.get("contactEmail") || application.contactPeople.get("contactPhoneNumber")) && (
+                    <>
+                      {application.contactPeople.get("contactName") && <br/>}
 
-                  {application.contact.contactEmail && (
-                    <a
-                      href={`mailto:${application.contact.contactEmail}`}
-                      className="detail-link"
-                    >
-                      {application.contact.contactEmail}
-                    </a>
-                  )}
-                  
-                  {application.contact.contactEmail && application.contact.contactPhoneNumber && (
-                    <span>&nbsp;&nbsp;-&nbsp;&nbsp;</span>
-                  )}
+                      {application.contactPeople.get("contactEmail") && (
+                        <a
+                          href={`mailto:${application.contactPeople.get("contactEmail")}`}
+                          className="detail-link"
+                        >
+                          {application.contactPeople.get("contactEmail")}
+                        </a>
+                      )}
+                      
+                      {application.contactPeople.get("contactEmail") && application.contactPeople.get("contactPhoneNumber") && (
+                        <span>&nbsp;&nbsp;-&nbsp;&nbsp;</span>
+                      )}
 
-                  {application.contact.contactPhoneNumber && (
-                    <a
-                      href={`tel:${application.contact.contactPhoneNumber.replace(/\s+/g, "")}`}
-                      className="detail-link"
-                    >
-                      {application.contact.contactPhoneNumber}
-                    </a>
+                      {application.contactPeople.get("contactPhoneNumber") && (
+                        <a
+                          href={`tel:${application.contactPeople.get("contactPhoneNumber").replace(/\s+/g, "")}`}
+                          className="detail-link"
+                        >
+                          {application.contactPeople.get("contactPhoneNumber")}
+                        </a>
+                      )}
+                    </>
                   )}
-                </>
-              )}
-            </dd>
-          </>
+                </dd>
+              </>
+            )}
+            {application.notes && (
+              <>
+                <dt>Notes</dt>
+                <dd>{application.notes}</dd>
+              </>
+            )}
+          </> 
+        ) : (
+          <p className="detail-muted detail-empty">No details have been added</p>
         )}
-        {application.notes && (
-          <>
-            <dt>Notes</dt>
-            <dd>{application.notes}</dd>
-          </>
-        )}
+        
       </dl>
 
       <h3 className="detail-section-title">Steps</h3>
@@ -347,6 +364,31 @@ export default function DetailPanel({
           Post
         </button>
       </form>
+
+      <h3 className="detail-section-title">Attached Files</h3>
+      <ul className="file-list">
+        {files.length === 0 ? (
+          <p className="detail-muted file-empty">No files yet. Upload your CV or cover letter here</p>
+        ) : (
+          <>
+            {files.map((file) => {
+              return (
+                <></>
+              );
+            })}
+          </> 
+        )}
+      </ul>
+
+      {readOnly ? null : showAddFile ? (
+        <div className="add-step-form">
+          
+        </div>
+      ) : (
+        <button className="ghost-btn" onClick={() => setShowAddStep(true)}>
+          + Add File
+        </button>
+      )}
 
       {application.postingText && (
         <>

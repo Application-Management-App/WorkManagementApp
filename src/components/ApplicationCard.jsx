@@ -17,7 +17,9 @@ export default function ApplicationCard({ application, isSelected, onSelect }) {
       onClick={() => onSelect(application)}
     >
       <span className="card-main">
-        <span className="card-company">{application.companyName}</span>
+        <span className="card-company">
+          {application.company.get("companyName")}
+        </span>
         <span className="card-meta">
           {application.jobTitle && <span>{application.jobTitle}</span>}
           <span className="card-list">{application.listName || "Unsorted"}</span>

@@ -26,6 +26,7 @@ import underline from "../assets/underline.svg";
 import { buildReminders } from "../utilities/reminders.js";
 import { getComments, addComment, deleteComment } from "../services/commentService.js";
 import { getMyLists, createList, getSharedWithMe } from "../services/listService.js";
+import { migrateCompanyNameData, migrateContactPersonData } from "../services/migrateData.js";
 
 /**
  * Main dashboard page — the single top-level page component.
@@ -41,6 +42,7 @@ export default function DashboardPage({ user, onLogout }) {
   const [reminders, setReminders] = useState([]);
   const [selectedApp, setSelectedApp] = useState(null);
   const [selectedTasks, setSelectedTasks] = useState([]);
+  const [selectedFiles, setSelectedFiles] = useState([]);
   const [comments, setComments] = useState([]);
   const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
   const [showAddForm, setShowAddForm] = useState(false);
@@ -116,10 +118,13 @@ export default function DashboardPage({ user, onLogout }) {
   useEffect(() => {
     async function init() {
       try {
+        await migrateCompanyNameData();
+        await migrateContactPersonData();
         const apps = await getApplications();
         setApplications(apps);
         setLists(await getMyLists());
         setSharedLists(await getSharedWithMe());
+        console.log(apps);
         await refreshReminders(apps);
         if (apps.length > 0) {
           setSelectedApp(apps[0]);
@@ -339,6 +344,15 @@ export default function DashboardPage({ user, onLogout }) {
   }
 
   /**
+   * Add a new file to the selected application.
+   */
+  async function handleAddFile() {
+    try {
+    } catch (err) { 
+    }
+  }
+
+  /**
    * Change an application's status.
    * Updates both the database and local React state to keep the UI in sync.
    *
@@ -467,6 +481,17 @@ export default function DashboardPage({ user, onLogout }) {
     }
   }
 
+  /**
+   * Delete a single file and refresh the file list.
+   */
+  async function handleDeleteFile() {
+    try {
+      
+    } catch (err) {
+      
+    }
+  }
+
   /** Mobile back button: close the detail panel and reset form state */
   function handleMobileBack() {
     setMobileDetailOpen(false);
@@ -583,6 +608,9 @@ export default function DashboardPage({ user, onLogout }) {
         onToggleTask={handleToggleTask}
         onAddTask={handleAddTask}
         onDeleteTask={handleDeleteTask}
+        files={selectedFiles}
+        onAddFile={handleAddFile}
+        onDeleteFile={handleDeleteFile}
         onStatusChange={handleStatusChange}
         onEdit={handleEditClick}
         lists={lists}

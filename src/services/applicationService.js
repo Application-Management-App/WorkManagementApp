@@ -1,5 +1,10 @@
 import Parse from "./parse.js";
 import { aclForList, commentAcl } from "./listService.js";
+import {
+  findOrCreateCompany,
+  findOrCreateContactPerson,
+  deleteIfNoPointer
+} from "./companyContactService.js";
 
 /**
  * Fetch the logged-in user's own job applications, newest first.
@@ -14,7 +19,7 @@ export async function getApplications() {
   const query = new Parse.Query(Application);
 
   query.equalTo("owner", Parse.User.current());
-  query.include("list"); // also fetch the list each application points to, for its name
+  query.include(["list", "company", "contactPerson"]); // also fetch the list (for its name), company, and contactPerson this application points to
   query.descending("createdAt");
 
   const results = await query.find();
@@ -29,16 +34,12 @@ export async function getApplications() {
  * @returns {Object}
  */
 function toPlainApplication(app) {
-  const contact = app.get("contact") || {};
+  const list = app.get("list") || null;
+  const company = app.get("company") || null;
+  const contactPeople = app.get("contactPeople") || null;
 
   return {
     id: app.id,
-    companyName: app.get("companyName"),
-    contact: {
-      contactName: contact.contactName || "",
-      contactEmail: contact.contactEmail || "",
-      contactPhoneNumber: contact.contactPhoneNumber || ""
-    },
     jobTitle: app.get("jobTitle"),
     url: app.get("url"),
     postingText: app.get("postingText"),
@@ -46,8 +47,10 @@ function toPlainApplication(app) {
     status: app.get("status"),
     notes: app.get("notes"),
     followUpDate: app.get("followUpDate"),
-    listId: app.get("list")?.id ?? null,
-    listName: app.get("list")?.get("name") ?? null,
+    listId: list?.id ?? null,
+    listName: list?.get("name") ?? null,
+    company: company,
+    contactPeople: contactPeople
   };
 }
 
@@ -86,7 +89,7 @@ function setList(application, listId) {
  * Only companyName is required; other fields default to empty strings.
  *
  * @param {Object} data - Application data from the form
- * @param {string} data.companyName - Company name (required)
+ * @param {string} data.company.companyName - Company name (required)
  * @param {string} [data.jobTitle] - Job title
  * @param {string} [data.url] - Job posting URL
  * @returns {Promise<Object>} The newly created application object
@@ -95,7 +98,6 @@ export async function createApplication(data) {
   const Application = Parse.Object.extend("Application");
   const application = new Application();
 
-  application.set("companyName", data.companyName);
   application.set("jobTitle", data.jobTitle || "");
   application.set("url", data.url || "");
   application.set("notes", data.notes || "");
@@ -104,12 +106,14 @@ export async function createApplication(data) {
   application.set("status", "saved");
   setList(application, data.listId);
 
-  const contact = application.get("contact") || {};
-  application.set("contact", {
-    contactName: contact.contactName || "",
-    contactEmail: contact.contactEmail || "",
-    contactPhoneNumber: contact.contactPhoneNumber || ""
-  });
+  // The company & contact person classes
+  // Check if any existing company or contact person matches the data
+  const company = await findOrCreateCompany(data.company);
+  const contactPerson = await findOrCreateContactPerson(data.contactPeople, company);
+
+  // Company name mandatory, contact person optional
+  application.set("company", company);
+  if (contactPerson) application.set("contactPeople", contactPerson); 
 
   // The logged-in user owns the application and may change it. If it goes
   // into a shared list, the list's members may read it too.
@@ -120,8 +124,8 @@ export async function createApplication(data) {
 
   return {
     id: result.id,
-    companyName: result.get("companyName"),
-    contact: result.get("contact"),
+    company: result.get("company"),
+    contactPeople: result.get("contactPeople"),
     jobTitle: result.get("jobTitle"),
     url: result.get("url"),
     postingText: result.get("postingText"),
@@ -169,10 +173,35 @@ export async function updateApplication(applicationId, data) {
   const query = new Parse.Query(Application);
   
   const application = await query.get(applicationId);
-  //const contact = application.get("contact") || {};
 
-  if (data.companyName !== undefined) application.set("companyName", data.companyName);
-  if (data.contact !== undefined) application.set("contact", data.contact);
+  // Pointer to company
+  const oldCompany = application.get("company");
+  let tryDeletingCompany = null;
+  let newCompany = oldCompany;
+
+  if (data.company !== undefined) {
+    newCompany = await findOrCreateCompany(data.company);
+    application.set("company", newCompany);
+    
+    if (oldCompany && oldCompany?.id !== newCompany?.id) tryDeletingCompany = oldCompany;
+  }
+
+  // Pointer to contactPerson
+  const oldContactPerson = application.get("contactPeople");
+  let tryDeletingContactPerson = null;
+
+  if (data.contactPeople !== undefined) {
+    const newContactPerson = await findOrCreateContactPerson(data.contactPeople, newCompany);
+
+    if (newContactPerson) {
+      application.set("contactPeople", newContactPerson);
+    } else {
+      application.unset("contactPeople");
+    }
+     
+    if (oldContactPerson && oldContactPerson?.id !== newContactPerson?.id) tryDeletingContactPerson = oldContactPerson;
+  }
+
   if (data.jobTitle !== undefined) application.set("jobTitle", data.jobTitle);
   if (data.url !== undefined) application.set("url", data.url);
   if (data.notes !== undefined) application.set("notes", data.notes);
@@ -202,10 +231,13 @@ export async function updateApplication(applicationId, data) {
 
   await application.save();
 
+  if (tryDeletingCompany) await deleteIfNoPointer("company", tryDeletingCompany);
+  if (tryDeletingContactPerson) await deleteIfNoPointer("contactPeople", tryDeletingContactPerson);
+
   return {
     id: application.id,
-    companyName: application.get("companyName"),
-    contact: application.get("contact"),
+    company: application.get("company"),
+    contactPeople: application.get("contactPeople"),
     jobTitle: application.get("jobTitle"),
     url: application.get("url"),
     postingText: application.get("postingText"),
@@ -237,5 +269,12 @@ export async function deleteApplication(applicationId) {
   const Application = Parse.Object.extend("Application");
   const query = new Parse.Query(Application);
   const application = await query.get(applicationId);
+
+  const company = application.get("company");
+  const contactPerson = application.get("contactPeople");
+
   await application.destroy();
+
+  await deleteIfNoPointer("contactPeople", contactPerson);
+  await deleteIfNoPointer("company", company);
 }

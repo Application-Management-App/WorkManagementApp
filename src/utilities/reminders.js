@@ -77,7 +77,7 @@ export function buildReminders(applications, sentDates, today) {
       if (!app.deadline) continue;
       const days = daysBetween(today, app.deadline);
       if (days >= 0 && days <= DEADLINE_REMINDER_DAYS) {
-        deadlines.push({ applicationId: app.id, companyName: app.companyName, kind: "application due", days });
+        deadlines.push({ applicationId: app.id, companyName: app.company?.get("companyName"), kind: "application due", days });
       }
     } else if (app.status === "applied") {
       const followUpDate = app.deadline
@@ -85,7 +85,7 @@ export function buildReminders(applications, sentDates, today) {
         : new Date(startOfDay(sent).getTime() + FOLLOW_UP_AFTER_SENT_DAYS * DAY_MS);
       const days = daysBetween(today, followUpDate);
       if (days <= 0) {
-        followUps.push({ applicationId: app.id, companyName: app.companyName, kind: "follow up", days });
+        followUps.push({ applicationId: app.id, companyName: app.company?.get("companyName"), kind: "follow up", days });
       }
     }
   }

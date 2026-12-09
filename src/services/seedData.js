@@ -1,4 +1,8 @@
 import Parse from "./parse.js";
+import {
+  findOrCreateCompany,
+  findOrCreateContactPerson,
+} from "./companyContactService.js";
 
 /**
  * Seeds the database with 6 real Copenhagen student job applications
@@ -16,7 +20,9 @@ const APPLICATION_SENT = { title: "Application sent", taskType: "submit" };
 const seedApplications = [
   // ───── IT JOBS ─────
   {
-    companyName: "Performativ",
+    company: {
+      companyName: "Performativ",
+    },
     jobTitle: "Junior AI Agent Engineer",
     url: "https://thehub.io/jobs/performativ-junior-ai-agent-engineer",
     postingText:
@@ -34,9 +40,16 @@ const seedApplications = [
         completedAt: null,
       },
     ],
+    contactPeople: {
+      contactName: "Michelle Mayer",
+      contactEmail: "mima@mail.com",
+      contactPhoneNumber: "+45 00 00 00 00"
+    },
   },
   {
-    companyName: "Queue-it",
+    company: {
+      companyName: "Queue-it",
+    },
     jobTitle: "IT Student for Product Technology",
     url: "https://studentconsulting.com/job-openings/queue-it/85969",
     postingText:
@@ -48,9 +61,16 @@ const seedApplications = [
     tasks: [
       { ...APPLICATION_SENT, startingDate: null, completedAt: null },
     ],
+    contactPeople: {
+      contactName: "Jens Trold",
+      contactEmail: "jtrold@mail.com",
+      contactPhoneNumber: "+45 00 00 00 00"
+    },
   },
   {
-    companyName: "Copenhagen Optimization",
+    company: {
+      companyName: "Copenhagen Optimization",
+    },
     jobTitle: "IT Support Assistant",
     url: "https://copenhagenoptimization.teamtailor.com/jobs/6076811",
     postingText:
@@ -69,11 +89,18 @@ const seedApplications = [
         completedAt: null,
       },
     ],
+    contactPeople: {
+      contactName: "Viktor Ville",
+      contactEmail: "viktorville@mail.com",
+      contactPhoneNumber: "+45 00 00 00 00"
+    },
   },
 
   // ───── NON-IT JOBS (restaurant / retail / hospitality) ─────
   {
-    companyName: "Joe & The Juice",
+    company: {
+      companyName: "Joe & The Juice",
+    },
     jobTitle: "Juicer (Part-time)",
     url: "https://www.joejuice.com/careers",
     postingText:
@@ -86,9 +113,16 @@ const seedApplications = [
     tasks: [
       { ...APPLICATION_SENT, startingDate: new Date("2026-10-21"), completedAt: new Date("2026-10-22") },
     ],
+    contactPeople: {
+      contactName: "Joe",
+      contactEmail: "thejuice@mail.com",
+      contactPhoneNumber: "+45 00 00 00 00"
+    },
   },
   {
-    companyName: "Flying Tiger Copenhagen",
+    company: {
+      companyName: "Flying Tiger Copenhagen",
+    },
     jobTitle: "Sales Assistant",
     url: "https://flyingtiger.com/careers",
     postingText:
@@ -100,9 +134,16 @@ const seedApplications = [
     tasks: [
       { ...APPLICATION_SENT, startingDate: new Date("2026-11-15"), completedAt: new Date("2026-11-16") },
     ],
+    contactPeople: {
+      contactName: "August Nielsen",
+      contactEmail: "anielsen@mail.com",
+      contactPhoneNumber: "+45 00 00 00 00"
+    },
   },
   {
-    companyName: "CABINN Copenhagen",
+    company: {
+      companyName: "CABINN Copenhagen",
+    },
     jobTitle: "Night Receptionist (Part-time)",
     url: "https://www.cabinn.com/careers",
     postingText:
@@ -114,6 +155,11 @@ const seedApplications = [
     tasks: [
       { ...APPLICATION_SENT, startingDate: null, completedAt: null },
     ],
+    contactPeople: {
+      contactName: "Horton Hyslev",
+      contactEmail: "hortonhyslev@mail.com",
+      contactPhoneNumber: "+45 00 00 00 00"
+    },
   },
 ];
 
@@ -125,7 +171,15 @@ export async function seedDatabase() {
       const Application = Parse.Object.extend("Application");
       const application = new Application();
 
-      application.set("companyName", appData.companyName);
+      // Check if company or contactPerson is already in use, and if not, create new
+      const company = await findOrCreateCompany(appData.company);
+      const contactPerson = await findOrCreateContactPerson(appData.contactPeople, company);
+
+      // Company, contact info, the application (with pointers to those before it)
+      application.set("company", company);
+      if (contactPerson) application.set("contactPeople", contactPerson); 
+
+      //application.set("companyName", appData.company.companyName);
       application.set("jobTitle", appData.jobTitle);
       application.set("url", appData.url);
       application.set("postingText", appData.postingText);
@@ -136,7 +190,7 @@ export async function seedDatabase() {
 
       const savedApp = await application.save();
       console.log(
-        `Created application: ${appData.companyName} — ${appData.jobTitle}`
+        `Created application: ${appData.company.get("companyName")} — ${appData.jobTitle}`
       );
 
       let taskNumber = 1;
@@ -158,7 +212,7 @@ export async function seedDatabase() {
       }
     } catch (error) {
       console.error(
-        `Failed to seed ${appData.companyName}:`,
+        `Failed to seed ${appData.company.get("companyName")}:`,
         error.message
       );
     }

@@ -21,13 +21,16 @@ import { useState } from "react";
 export default function AddApplicationForm({ initialData, onSubmit, onCancel, onBack, lists = [], defaultListId = null, backLabel = "All applications", onDelete }) {
   const isEditing = Boolean(initialData);
 
-  const [companyName, setCompanyName] = useState(initialData?.companyName || "");
+  // Company {companyName: "", contactPerson: {}}
+  const [companyName, setCompanyName] = useState(initialData?.company?.get("companyName") || "");
+  const [contactPersonPointingAtCompany, setContactPersonPointingAtCompany] = useState("");
 
-  //const [contact, setContact] = useState(initialData?.contact || {contactName: "",contactEmail: "",contactPhoneNumber: ""});
-  const [contactName, setContactName] = useState(initialData?.contact.contactName || "");
-  const [contactEmail, setContactEmail] = useState(initialData?.contact.contactEmail || "");
-  const [contactPhoneNumber, setContactPhoneNumber] = useState(initialData?.contact.contactPhoneNumber || "");
+  //ContactPerson {contactName: "", contactEmail: "", contactPhoneNumber: "", contactCompany: ""});
+  const [contactName, setContactName] = useState(initialData?.contactPeople?.get("contactName") || "");
+  const [contactEmail, setContactEmail] = useState(initialData?.contactPeople?.get("contactEmail") || "");
+  const [contactPhoneNumber, setContactPhoneNumber] = useState(initialData?.contactPeople?.get("contactPhoneNumber") || "");
 
+  
   const [jobTitle, setJobTitle] = useState(initialData?.jobTitle || "");
   const [url, setUrl] = useState(initialData?.url || "");
   const [deadline, setDeadline] = useState(
@@ -44,11 +47,6 @@ export default function AddApplicationForm({ initialData, onSubmit, onCancel, on
 
   const [companyError, setCompanyError] = useState("");
 
-  /** Calculates all  */
-  function matchContactPersonDetails() {
-
-  }
-
   /** Validates required fields and calls onSubmit with trimmed data */
   function handleSubmit(e) {
     e.preventDefault();
@@ -60,11 +58,13 @@ export default function AddApplicationForm({ initialData, onSubmit, onCancel, on
     setCompanyError("");
 
     onSubmit({
-      companyName: companyName.trim(),
-      contact: {
-        contactName: contactName.trim() || "",
-        contactEmail: contactEmail.trim() || "",
-        contactPhoneNumber: contactPhoneNumber.trim() || ""
+      company: {
+        companyName: companyName.trim(),
+      },
+      contactPeople: {
+        contactName: contactName.trim(),
+        contactEmail: contactEmail.trim(),
+        contactPhoneNumber: contactPhoneNumber.trim(),
       },
       jobTitle: jobTitle.trim(),
       url: url.trim(),
@@ -167,7 +167,7 @@ export default function AddApplicationForm({ initialData, onSubmit, onCancel, on
         </div>
 
         <div className="form-field">
-          <label htmlFor="notes">Notes to yourself</label>
+          <label htmlFor="notes">Notes</label>
           <textarea
             id="notes"
             value={notes}
@@ -196,7 +196,7 @@ export default function AddApplicationForm({ initialData, onSubmit, onCancel, on
             type="text"
             value={contactEmail}
             onChange={(e) => setContactEmail(e.target.value)}
-            placeholder="e.g. name@mail.com"
+            placeholder="e.g. jan@mail.com"
           />
         </div>
 
