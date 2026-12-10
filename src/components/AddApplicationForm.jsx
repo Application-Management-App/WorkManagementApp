@@ -51,10 +51,6 @@ export default function AddApplicationForm({ initialData, onSubmit, onCancel, on
   const [companyNameFieldFocused, setCompanyNameFieldFocused] = useState(false);
   const [contactNameFieldFocused, setContactNameFieldFocused] = useState(false);
 
-  // To prevent suggestions from appearing immediately after changing name
-  const [hasNewCompanyName, setHasNewCompanyName] = useState(false);
-  const [hasNewContactName, setHasNewContactName] = useState(false);
-
   // Lists of companies and contacts
   const [companies, setCompanies] = useState([]);
   const [companyContacts, setCompanyContacts] = useState([]);
@@ -182,7 +178,7 @@ export default function AddApplicationForm({ initialData, onSubmit, onCancel, on
             </p>
           )}
 
-          {companyNameFieldFocused && !hasNewCompanyName && filteredCompanies.length > 0 && (
+          {companyNameFieldFocused && filteredCompanies.length > 0 && (
             <>
               <div className="auto-suggest-dropdown">
                 {/* Scrollable list of all suggestions */}
@@ -194,7 +190,7 @@ export default function AddApplicationForm({ initialData, onSubmit, onCancel, on
                       key={c.id}
                       onMouseDown={() => selectSuggestedCompany(c)}
                     >
-                      <strong>{c.companyName}</strong>
+                      <p>{c.companyName}</p>
                     </div>
                   ))}
                 </div>
@@ -273,7 +269,7 @@ export default function AddApplicationForm({ initialData, onSubmit, onCancel, on
             placeholder="e.g. Jan"
           />
 
-          {contactNameFieldFocused && !hasNewContactName && filteredContacts.length > 0 && (
+          {contactNameFieldFocused && filteredContacts.length > 0 && (
             <>
               <div className="auto-suggest-dropdown">
                 {/* Scrollable list of all suggestions */}
@@ -288,8 +284,18 @@ export default function AddApplicationForm({ initialData, onSubmit, onCancel, on
                       <strong>{c.contactName}</strong>
                       <p className="detail-muted detail-empty">
                         {companyName && (companyName)}
-                        {c.contactEmail && (` - ${c.contactEmail}`)}
-                        {c.contactPhoneNumber && (` - ${c.contactPhoneNumber}`)}
+                        {c.contactEmail && (
+                          <>
+                            <span className="detail-separator-small">·</span>
+                            {`${c.contactEmail}`}
+                          </>
+                        )}
+                        {c.contactPhoneNumber && (
+                          <>
+                            <span className="detail-separator-small">·</span>
+                            {`${c.contactPhoneNumber}`}
+                          </>
+                        )}
                       </p>
                     </div>
                   ))}

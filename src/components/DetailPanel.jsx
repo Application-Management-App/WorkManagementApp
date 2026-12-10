@@ -222,7 +222,7 @@ export default function DetailPanel({
                       )}
                       
                       {application.contactPeople.get("contactEmail") && application.contactPeople.get("contactPhoneNumber") && (
-                        <span>&nbsp;&nbsp;-&nbsp;&nbsp;</span>
+                        <span className="detail-separator">·</span>
                       )}
 
                       {application.contactPeople.get("contactPhoneNumber") && (

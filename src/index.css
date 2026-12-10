@@ -248,6 +248,15 @@ body {
   margin-bottom: var(--space-4);
 }
 
+.detail-separator {
+  margin: 0 var(--space-2);
+  color: var(--muted);
+}
+.detail-separator-small {
+  margin: 0 var(--space-1);
+  color: var(--border);
+}
+
 .detail-muted { color: var(--muted); font-size: 13px; line-height: 18px; }
 
 /* Status dropdown area */
@@ -414,10 +423,16 @@ body {
   overflow: hidden;
 }
 .auto-suggest-scroll {
+  padding: var(--space-1) 0;
   overflow-y: scroll;
+  max-height: 220px;
 }
 
 .auto-suggest-option {
+  min-height: 44px;
+  padding: var(--space-2) var(--space-4);
+  font-size: 16px;
+
   min-height: 44px;
   padding: var(--space-2) var(--space-4);
   font-size: 16px;
