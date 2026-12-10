@@ -277,7 +277,7 @@ body {
 .detail-list dt { color: var(--muted); white-space: nowrap; }
 
 .detail-link       { color: var(--indigo); /*text-decoration: none;*/ text-decoration: underline; }   /* Removing underline from hyperlinks is bad practice */
-.detail-link:hover { text-decoration: underline; }
+/* .detail-link:hover { text-decoration: underline; } */
 
 /* ============================================================
    Steps checklist — task list with checkboxes in the detail panel
@@ -349,6 +349,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+  margin-top: -20px;
 }
 
 .form-field {
@@ -397,6 +398,36 @@ body {
 }
 
 .form-field input[aria-invalid="true"] { border: 2px solid var(--red); }
+
+/* ============================================================
+   Auto Suggestion Panel
+   ============================================================ */
+
+.auto-suggest-dropdown {
+  min-height: 44px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-md);
+  font: inherit;
+  font-size: 16px;
+  background: var(--card);
+  color: var(--charcoal);
+  overflow: hidden;
+}
+.auto-suggest-scroll {
+  overflow-y: scroll;
+}
+
+.auto-suggest-option {
+  min-height: 44px;
+  padding: var(--space-2) var(--space-4);
+  font-size: 16px;
+}
+.auto-suggest-option:hover {
+  background: var(--periwinkle-tint);
+}
+.auto-suggest-add-btn {
+  border-top: 1px solid var(--line);
+}
 
 /* ============================================================
    Floating add button — fixed on mobile, static on desktop
@@ -635,7 +666,7 @@ html, body { overflow-x: hidden; }
 @supports (appearance: base-select) {
   .form-field select,
   .detail-select,
-  .form-field select::picker(select),
+  .form-field select::picker(select), .auto-suggest-dropdown,
   .detail-select::picker(select) { appearance: base-select; }
   /* keep the chosen value vertically centred in the 44 px field */
   .form-field select,

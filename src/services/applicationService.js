@@ -1,8 +1,8 @@
 import Parse from "./parse.js";
 import { aclForList, commentAcl } from "./listService.js";
 import {
-  findOrCreateCompany,
-  findOrCreateContactPerson,
+  locateOrCreateCompany,
+  locateOrCreateContactPerson,
   deleteIfNoPointer
 } from "./companyContactService.js";
 
@@ -19,7 +19,7 @@ export async function getApplications() {
   const query = new Parse.Query(Application);
 
   query.equalTo("owner", Parse.User.current());
-  query.include(["list", "company", "contactPerson"]); // also fetch the list (for its name), company, and contactPerson this application points to
+  query.include(["list", "company", "contactPeople"]); // also fetch the list (for its name), company, and contactPerson this application points to
   query.descending("createdAt");
 
   const results = await query.find();
@@ -33,7 +33,7 @@ export async function getApplications() {
  * @param {Parse.Object} app
  * @returns {Object}
  */
-function toPlainApplication(app) {
+function toPlainApplication(app) {  
   const list = app.get("list") || null;
   const company = app.get("company") || null;
   const contactPeople = app.get("contactPeople") || null;
@@ -108,8 +108,8 @@ export async function createApplication(data) {
 
   // The company & contact person classes
   // Check if any existing company or contact person matches the data
-  const company = await findOrCreateCompany(data.company);
-  const contactPerson = await findOrCreateContactPerson(data.contactPeople, company);
+  const company = await locateOrCreateCompany(data.company);
+  const contactPerson = await locateOrCreateContactPerson(data.contactPeople, company);
 
   // Company name mandatory, contact person optional
   application.set("company", company);
@@ -180,7 +180,7 @@ export async function updateApplication(applicationId, data) {
   let newCompany = oldCompany;
 
   if (data.company !== undefined) {
-    newCompany = await findOrCreateCompany(data.company);
+    newCompany = await locateOrCreateCompany(data.company);
     application.set("company", newCompany);
     
     if (oldCompany && oldCompany?.id !== newCompany?.id) tryDeletingCompany = oldCompany;
@@ -191,7 +191,7 @@ export async function updateApplication(applicationId, data) {
   let tryDeletingContactPerson = null;
 
   if (data.contactPeople !== undefined) {
-    const newContactPerson = await findOrCreateContactPerson(data.contactPeople, newCompany);
+    const newContactPerson = await locateOrCreateContactPerson(data.contactPeople, newCompany);
 
     if (newContactPerson) {
       application.set("contactPeople", newContactPerson);

@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { findAllCompanies, findAllContactPeople } from "../services/companyContactService.js";
 
 /**
  * Form component for creating or editing a job application.
@@ -23,14 +24,13 @@ export default function AddApplicationForm({ initialData, onSubmit, onCancel, on
 
   // Company {companyName: "", contactPerson: {}}
   const [companyName, setCompanyName] = useState(initialData?.company?.get("companyName") || "");
-  const [contactPersonPointingAtCompany, setContactPersonPointingAtCompany] = useState("");
 
   //ContactPerson {contactName: "", contactEmail: "", contactPhoneNumber: "", contactCompany: ""});
   const [contactName, setContactName] = useState(initialData?.contactPeople?.get("contactName") || "");
   const [contactEmail, setContactEmail] = useState(initialData?.contactPeople?.get("contactEmail") || "");
   const [contactPhoneNumber, setContactPhoneNumber] = useState(initialData?.contactPeople?.get("contactPhoneNumber") || "");
 
-  
+  // Other Application Details
   const [jobTitle, setJobTitle] = useState(initialData?.jobTitle || "");
   const [url, setUrl] = useState(initialData?.url || "");
   const [deadline, setDeadline] = useState(
@@ -46,6 +46,74 @@ export default function AddApplicationForm({ initialData, onSubmit, onCancel, on
   );
 
   const [companyError, setCompanyError] = useState("");
+
+  // Whether user has clicked/is focused on companyName and contactName input field
+  const [companyNameFieldFocused, setCompanyNameFieldFocused] = useState(false);
+  const [contactNameFieldFocused, setContactNameFieldFocused] = useState(false);
+
+  // To prevent suggestions from appearing immediately after changing name
+  const [hasNewCompanyName, setHasNewCompanyName] = useState(false);
+  const [hasNewContactName, setHasNewContactName] = useState(false);
+
+  // Lists of companies and contacts
+  const [companies, setCompanies] = useState([]);
+  const [companyContacts, setCompanyContacts] = useState([]);
+
+  /**
+   * Get all companies this user has logged in the database
+   * Skip if whole list has already been found
+   */
+  useEffect(() => {
+    if (!companyName || companies.length > 0) { setCompanies([]); return; }
+    // Get a list of all companies
+    findAllCompanies().then((company) => {
+      setCompanies(company);
+    }).catch(console.error);
+  }, []);
+
+  /**
+   * Get all contacts pointing towards the company this application is pointing towards
+   * Fetches everytime the company name gets changed, or when the full company list has been found
+   */
+  useEffect(() => {
+    const matchingCompanies = companies.find((c) => c.companyName.toLowerCase() === companyName.trim().toLowerCase());  // Find the company name for this application
+
+    if (!matchingCompanies) { setCompanyContacts([]); return; }
+
+    findAllContactPeople(matchingCompanies.id).then((contact) => { 
+      console.log("All contacts:  ", contact); 
+      setCompanyContacts(contact); 
+    }).catch(console.error)
+  }, [companyName, companies]);
+
+  const filteredCompanies = companies.filter((c) => autoSuggestionFilter(true, c.companyName, companyName));
+  const filteredContacts = companyContacts.filter((c) => autoSuggestionFilter(false, c.contactName, contactName));
+
+  /**
+   * @param {boolean} isCompanyNameField
+   * @param {string} fieldValue           // What is written in the input field
+   * @param {string} valueToFilter        // What it's being compared with
+   * @returns {boolean}
+   */
+  function autoSuggestionFilter(isCompanyNameField, fieldValue, valueToFilter) {
+    const fV = fieldValue ?? "";
+    const filterV = valueToFilter ?? "";
+    return fV.toLowerCase().includes(filterV.trim().toLowerCase());
+  }
+
+  function changedCompanyName() {
+    
+  }
+  function selectSuggestedCompany(company) {
+    setCompanyName(company.companyName);
+    setCompanyNameFieldFocused(false);
+  }
+  function selectSuggestedContact(contactPerson) {
+    setContactName(contactPerson.contactName);
+    setContactEmail(contactPerson.contactEmail);
+    setContactPhoneNumber(contactPerson.contactPhoneNumber);
+    setContactNameFieldFocused(false);
+  }
 
   /** Validates required fields and calls onSubmit with trimmed data */
   function handleSubmit(e) {
@@ -99,7 +167,11 @@ export default function AddApplicationForm({ initialData, onSubmit, onCancel, on
             id="companyName"
             type="text"
             value={companyName}
-            onChange={(e) => setCompanyName(e.target.value)}
+            onChange={(e) => { setCompanyName(e.target.value); if (!companyNameFieldFocused) setCompanyNameFieldFocused(true)}}
+            onFocus={() => { setCompanyNameFieldFocused(
+                              filteredCompanies.length > 1 ? true : filteredCompanies[0].companyName !== companyName
+                            );}}
+            onBlur={() => setTimeout(() => setCompanyNameFieldFocused(false), 100)}
             placeholder="e.g. Google"
             aria-invalid={companyError ? "true" : "false"}
             aria-describedby={companyError ? "companyError" : undefined}
@@ -108,6 +180,26 @@ export default function AddApplicationForm({ initialData, onSubmit, onCancel, on
             <p id="companyError" className="form-error">
               {companyError}
             </p>
+          )}
+
+          {companyNameFieldFocused && !hasNewCompanyName && filteredCompanies.length > 0 && (
+            <>
+              <div className="auto-suggest-dropdown">
+                {/* Scrollable list of all suggestions */}
+
+                <div className="auto-suggest-scroll">
+                  {filteredCompanies.map((c) => (
+                    <div
+                      className="auto-suggest-option ghost-btn"
+                      key={c.id}
+                      onMouseDown={() => selectSuggestedCompany(c)}
+                    >
+                      <strong>{c.companyName}</strong>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </>
           )}
         </div>
 
@@ -166,17 +258,6 @@ export default function AddApplicationForm({ initialData, onSubmit, onCancel, on
           />
         </div>
 
-        <div className="form-field">
-          <label htmlFor="notes">Notes</label>
-          <textarea
-            id="notes"
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            placeholder="Any notes about this application..."
-            rows={3}
-          />
-        </div>
-
         <h3 className="detail-section-title">Contact Person</h3>
         <div className="form-field">
           <label htmlFor="contactName">Contact Name</label>
@@ -184,9 +265,64 @@ export default function AddApplicationForm({ initialData, onSubmit, onCancel, on
             id="contactName"
             type="text"
             value={contactName}
-            onChange={(e) => setContactName(e.target.value)}
+            onChange={(e) => { setContactName(e.target.value); if (!contactNameFieldFocused) setContactNameFieldFocused(true)}}
+            onFocus={() => {setContactNameFieldFocused(
+                            filteredContacts.length > 1 ? true : filteredContacts[0].contactName !== contactName
+                          );}}
+            onBlur={() => setTimeout(() => setContactNameFieldFocused(false), 100)}
             placeholder="e.g. Jan"
           />
+
+          {contactNameFieldFocused && !hasNewContactName && filteredContacts.length > 0 && (
+            <>
+              <div className="auto-suggest-dropdown">
+                {/* Scrollable list of all suggestions */}
+
+                <div className="auto-suggest-scroll">
+                  {filteredContacts.map((c) => (
+                    <div
+                      className="auto-suggest-option ghost-btn"
+                      key={c.id}
+                      onMouseDown={() => selectSuggestedContact(c)}
+                    >
+                      <strong>{c.contactName}</strong>
+                      <p className="detail-muted detail-empty">
+                        {companyName && (companyName)}
+                        {c.contactEmail && (` - ${c.contactEmail}`)}
+                        {c.contactPhoneNumber && (` - ${c.contactPhoneNumber}`)}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+                
+                { /*
+                  +Add button, for when you don't want any of the suggestions
+                  currently edited out
+                  */
+                }
+                {
+                  
+                    /*contactName && (
+                      <div
+                        className="ghost-btn auto-suggest-option auto-suggest-add-btn"
+                        onMouseDown={() => setContactNameFieldFocused(false)}
+                      >
+                        <p className="">
+                          {`+ Add "${contactName}" as new contact`}
+                        </p>
+                      </div>
+
+                      )
+                    */
+                  
+                }
+                
+              </div>
+
+              {/* Tooltip about details being auto-filled */}
+              <p className="detail-muted detail-empty">Picking a contact fills in email and phone</p>
+            </>
+          )}
         </div>
 
         <div className="form-field">
@@ -208,6 +344,18 @@ export default function AddApplicationForm({ initialData, onSubmit, onCancel, on
             value={contactPhoneNumber}
             onChange={(e) => setContactPhoneNumber(e.target.value)}
             placeholder="e.g. +45 00 00 00 00"
+          />
+        </div>
+
+        <h3 className="detail-section-title">Extra</h3>
+        <div className="form-field">
+          <label htmlFor="notes">Notes</label>
+          <textarea
+            id="notes"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="Any notes about this application..."
+            rows={3}
           />
         </div>
         <br/>

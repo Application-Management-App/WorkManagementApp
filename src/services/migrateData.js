@@ -1,4 +1,4 @@
-import { findOrCreateCompany } from "./companyContactService.js";
+import { locateOrCreateCompany } from "./companyContactService.js";
 import Parse from "./parse.js";
 
 export async function migrateCompanyNameData() {
@@ -16,7 +16,7 @@ export async function migrateCompanyNameData() {
     const oldCompanyName = app.get("companyName")?.trim();
 
     if (oldCompanyName) {
-      const company = await findOrCreateCompany({companyName: oldCompanyName});
+      const company = await locateOrCreateCompany({companyName: oldCompanyName});
       if (company) app.set("company", company);
     }
 
@@ -42,7 +42,7 @@ export async function migrateContactPersonData() {
     if (!oldContact) continue;
 
     const company = app.get("company") || null;
-    const contactPerson = await findOrCreateCompany(oldContact, company);
+    const contactPerson = await locateOrCreateCompany(oldContact, company);
 
     if (contactPerson) app.set("contactPeople", contactPerson); 
 

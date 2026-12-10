@@ -72,6 +72,7 @@ export default function DetailPanel({
   onDeleteFile,
 }) {
   const [newStepTitle, setNewStepTitle] = useState("");
+  //const [newFileTitle, setNewFileTitle] = useState("");
   const [newComment, setNewComment] = useState("");
   const [showAddStep, setShowAddStep] = useState(false);
   const [showAddFile, setShowAddFile] = useState(false);
@@ -382,10 +383,10 @@ export default function DetailPanel({
 
       {readOnly ? null : showAddFile ? (
         <div className="add-step-form">
-          
+          <br></br>
         </div>
       ) : (
-        <button className="ghost-btn" onClick={() => setShowAddStep(true)}>
+        <button className="ghost-btn" onClick={() => setShowAddFile(true)}>
           + Add File
         </button>
       )}

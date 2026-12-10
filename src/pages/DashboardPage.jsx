@@ -118,8 +118,8 @@ export default function DashboardPage({ user, onLogout }) {
   useEffect(() => {
     async function init() {
       try {
-        await migrateCompanyNameData();
-        await migrateContactPersonData();
+        //await migrateCompanyNameData();         // Was used to migrate into the new Company ContactPerson structure structure
+        //await migrateContactPersonData();
         const apps = await getApplications();
         setApplications(apps);
         setLists(await getMyLists());
@@ -409,8 +409,11 @@ export default function DashboardPage({ user, onLogout }) {
    */
   async function handleEditSubmit(data) {
     try {
+      console.log(data);
       await updateApplication(editingApp.id, data);
       const apps = await getApplications();
+
+      console.log(apps);
       setApplications(apps);
       await refreshReminders(apps);
       const updated = apps.find((a) => a.id === editingApp.id);

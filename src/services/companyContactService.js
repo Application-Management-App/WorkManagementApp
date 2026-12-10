@@ -1,11 +1,62 @@
 import Parse from "./parse.js";
 
 /**
+ * Get a list of every Company this user is using
+ * 
+ * @returns {Promise<Array<{id: string, companyName: string}>>}
+ */
+export async function findAllCompanies() {
+  const Company = Parse.Object.extend("Company");
+  const query = new Parse.Query(Company);
+
+  query.equalTo("owner", Parse.User.current());
+  query.ascending("companyName");
+
+  const allCompaies = await query.find();
+
+  return allCompaies.map((c) => ({
+    id: c.id,
+    companyName: c.get("companyName") || "",
+  }));
+}
+
+/**
+ * Get a list of every ContactPerson this user is using
+ * That are used for that Company
+ * 
+ * @param {string}
+ * @returns {Promise<Array<{id: string, contactName: string, contactEmail: string, contactPhoneNumber: string}>>}
+ */
+export async function findAllContactPeople(companyID) {
+  if (!companyID) return [];
+
+  const ContactPerson = Parse.Object.extend("ContactPerson");
+  const query = new Parse.Query(ContactPerson);
+  
+  query.equalTo("owner", Parse.User.current());
+
+  const companyPointer = Parse.Object.extend("Company").createWithoutData(companyID);
+  query.equalTo("contactCompany", companyPointer);
+  query.ascending("contactName");
+
+  const allContacts = await query.find();
+
+  return allContacts.map((c) => ({
+    id: c.id,
+    contactName: c.get("contactName") || "",
+    contactEmail: c.get("contactEmail") || "",
+    contactPhoneNumber: c.get("contactPhoneNumber") || ""
+  }));
+}
+
+/**
+ * Check if the Company is already in the database
+ * If not, create a new Company()
  * 
  * @param {Object} companyData 
  * @returns {Promise<Parse.Object|null>}
  */
-export async function findOrCreateCompany(companyData) {
+export async function locateOrCreateCompany(companyData) {
   const name = companyData?.companyName?.trim() || "";
 
   if (!name) return null;
@@ -21,20 +72,21 @@ export async function findOrCreateCompany(companyData) {
     company = new Company();
     company.set("owner", Parse.User.current());
     company.set("companyName", name);
-    //await company.save();
+    await company.save();
   }
 
-  await company.save();
   return company;
 }
 
 /**
+ * Check if the contactPerson is already in the database (and that it points towards the company)
+ * If not, create a new ContactPerson()
  * 
  * @param {Object} contactData 
  * @param {Parse.Object|null} company 
  * @returns {Promise<Parse.Object|null>}
  */
-export async function findOrCreateContactPerson(contactData, company) {
+export async function locateOrCreateContactPerson(contactData, company) {
   const name = contactData?.contactName.trim() || "";
   const email = contactData?.contactEmail.trim() || "";
   const phone = contactData?.contactPhoneNumber.trim() || "";
@@ -46,16 +98,12 @@ export async function findOrCreateContactPerson(contactData, company) {
 
   query.equalTo("owner", Parse.User.current());
   query.equalTo("contactCompany", company);    // Match company pointer
+  
   query.equalTo("contactName", name);
+  query.equalTo("contactEmail", email);
+  query.equalTo("contactPhoneNumber", phone);
 
-  const people = await query.find(); // Find all contacts with that name
-
-  if (people.length > 1) {
-    query.equalTo("contactEmail", email);
-    query.equalTo("contactPhoneNumber", phone);
-  }
-
-  let person = await query.first(); // Get the contactPerson with this information
+  let person = await query.first();
 
   if (!person) {  // If no match, make a new contactPerson
     person = new ContactPerson();
@@ -65,16 +113,16 @@ export async function findOrCreateContactPerson(contactData, company) {
     person.set("contactEmail", email);
     person.set("contactPhoneNumber", phone);
     person.set("contactCompany", company);
-    //await person.save();
+    await person.save();
   }
 
-  await person.save();
   return person;
 }
 
 /**
  * Checks if there are still applications pointing towards ContactPerson or Company
  * If none of this user's applications point at the company or the contactPerson, delete them
+ * Since Company & ContactPerson entries are per user, if the user no longer uses them, they can be removed
  * 
  * @param {string} fieldName
  * @param {Parse.Object|null} table 
@@ -91,6 +139,6 @@ export async function deleteIfNoPointer(fieldName, table) {
   const remainingPointers = await query.count();
 
   if (remainingPointers === 0) {
-    //await table.destroy();
+    await table.destroy();
   }
 }

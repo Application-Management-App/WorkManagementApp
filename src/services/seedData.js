@@ -1,7 +1,7 @@
 import Parse from "./parse.js";
 import {
-  findOrCreateCompany,
-  findOrCreateContactPerson,
+  locateOrCreateCompany,
+  locateOrCreateContactPerson,
 } from "./companyContactService.js";
 
 /**
@@ -172,8 +172,8 @@ export async function seedDatabase() {
       const application = new Application();
 
       // Check if company or contactPerson is already in use, and if not, create new
-      const company = await findOrCreateCompany(appData.company);
-      const contactPerson = await findOrCreateContactPerson(appData.contactPeople, company);
+      const company = await locateOrCreateCompany(appData.company);
+      const contactPerson = await locateOrCreateContactPerson(appData.contactPeople, company);
 
       // Company, contact info, the application (with pointers to those before it)
       application.set("company", company);
