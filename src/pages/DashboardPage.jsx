@@ -904,6 +904,7 @@ export default function DashboardPage({ user, onLogout }) {
                 application={app}
                 isSelected={selectedApp?.id === app.id}
                 onSelect={handleSelectApp}
+                showListName={!canListBeDeleted}
               />
             ))) : (
               <p className="detail-muted detail-empty">This list is empty. Press "+ Add" to create an application</p>

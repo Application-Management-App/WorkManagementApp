@@ -214,7 +214,7 @@ body {
   font: inherit;
   font-weight: 600;
   cursor: pointer;
-  min-height: 44px;
+  max-height: 44px;
   padding: 0;
   color: var(--charcoal);
 }
@@ -223,7 +223,7 @@ body {
   .ghost-btn:hover    { text-decoration: underline; }
 }
 .ghost-btn--accent    { color: var(--indigo); font-weight: 600; }
-.ghost-btn--delete    { font-size: 1.1rem; padding: 0 var(--space-1); }
+.ghost-btn--delete    { font-size: 1.1rem; padding: 0 var(--space-1); min-width: 44px; min-height: 44px; }
 
 /* ============================================================
    Cards — application cards and reminder cards in the sidebar
@@ -346,9 +346,10 @@ body {
 
 .step-item {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-3);
   border-bottom: 1px solid var(--line);
+  padding: var(--space-3) 0 0 0;
 }
 
 .step-item:last-child { border-bottom: none; }
@@ -364,6 +365,9 @@ body {
   min-height: 44px;
   cursor: pointer;
 }
+.step-box-area {
+  max-width: 44px; max-height: 44px; display: flex; justify-content: center; align-items: center;
+}
 .step-box {
   position: relative;
   width: 24px; height: 24px;
@@ -371,13 +375,17 @@ body {
   background: var(--card);
   border: 2px solid var(--indigo);
   border-radius: var(--radius-sm);
+  margin-bottom: auto;
+  margin-top: 2px;
 }
 .step-box--done { background: var(--check-tint); }
-.step-tick { position: absolute; left: 1px; top: -5px; width: 26px; height: 26px; max-width: none; }
+.step-tick { position: absolute; left: -1px; top: -5px; width: 26px; height: 26px; max-width: none; }
 .step-input:focus-visible + .step-label .step-box { box-shadow: var(--focus-ring); }
 .step-input:disabled + .step-label { cursor: default; }
-.step-text { flex: 1; }
-.step-meta { color: var(--muted); font-size: 13px; line-height: 18px; white-space: nowrap; }
+.step-text { flex: 1; overflow-wrap: anywhere; margin-top: -2px; margin-bottom: var(--space-3);}
+.step-meta { color: var(--muted); font-size: 13px; line-height: 18px; white-space: nowrap; margin-left: auto; margin-top: 2px; transform: translateX(var(--space-2)); }
+.step-meta-always { color: var(--muted); font-size: 13px; line-height: 18px; white-space: nowrap; margin: 2px var(--space-4); }
+.step-item .ghost-btn--delete {justify-content: center; margin-top: -12px;}
 
 /* Inline form for adding a new step */
 .add-step-form {

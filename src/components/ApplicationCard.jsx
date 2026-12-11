@@ -8,7 +8,7 @@
  * @param {boolean} props.isSelected - Whether this card is currently active
  * @param {Function} props.onSelect - Callback when the card is clicked
  */
-export default function ApplicationCard({ application, isSelected, onSelect }) {
+export default function ApplicationCard({ application, isSelected, onSelect, showListName }) {
   const statusClass = `status-${application.status.toLowerCase()}`;
 
   return (
@@ -22,7 +22,7 @@ export default function ApplicationCard({ application, isSelected, onSelect }) {
         </span>
         <span className="card-meta">
           {application.jobTitle && <span>{application.jobTitle}</span>}
-          <span className="card-list">{application.listName || "Unsorted"}</span>
+          {showListName && <span className="card-list">{application.listName || "Unsorted"}</span>}
         </span>
       </span>
       <span className="card-right">

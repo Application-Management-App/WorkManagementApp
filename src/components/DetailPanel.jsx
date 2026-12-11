@@ -67,10 +67,10 @@ export default function DetailPanel({
   onListChange,
 }) {
   const [newStepTitle, setNewStepTitle] = useState("");
-  //const [newFileTitle, setNewFileTitle] = useState("");
   const [newComment, setNewComment] = useState("");
   const [showAddStep, setShowAddStep] = useState(false);
   const [postingOpen, setPostingOpen] = useState(false);
+  const [editingStep, setEditingStep] = useState(false);
 
   if (!application) return null;
 
@@ -246,6 +246,7 @@ export default function DetailPanel({
             <li key={task.id} className="step-item">
               {/* A real checkbox, so keyboard and screen readers work;
                   it is hidden and drawn as a box with the pencil tick */}
+              
               <input
                 id={`step-${task.id}`}
                 type="checkbox"
@@ -254,16 +255,31 @@ export default function DetailPanel({
                 onChange={() => onToggleTask(task.id)}
                 disabled={readOnly}
               />
-              <label htmlFor={`step-${task.id}`} className="step-label">
+              <label htmlFor={`step-${task.id}`} className="step-label step-box-area">
                 <span className={`step-box${done ? " step-box--done" : ""}`} aria-hidden="true">
                   {done && <img src={tick} alt="" className="step-tick" />}
                 </span>
-                <span className="step-text">{task.title}</span>
               </label>
+              
+              {!editingStep ? (
+                <span className="step-text" onClick={() => {setEditingStep(true), setNewStepTitle(task.title)}}>{task.title}</span>
+              ) : (
+                <input
+                  type="text"
+                  className="add-step-input"
+                  placeholder="Step title..."
+                  value={newStepTitle}
+                  onChange={(e) => setNewStepTitle(e.target.value)}
+                  onKeyDown={(e) => {if (e.key === "Enter") {handleAddStep()} else if (e.key === "Escape") {}}}
+                  onBlur={() => setEditingStep(false)}
+                  autoFocus
+                />
+              )}
+              
               <span className="step-meta">
-                {done ? `done ${formatDate(task.completedAt)}` : isSubmit ? "always here" : ""}
+                {done ? `${formatDate(task.completedAt)}` : ""}
               </span>
-              {!isSubmit && !readOnly && (
+              {!isSubmit && !readOnly ? (
                 <button
                   className="ghost-btn ghost-btn--delete"
                   onClick={() => onDeleteTask(task.id)}
@@ -271,6 +287,8 @@ export default function DetailPanel({
                 >
                   ×
                 </button>
+              ) : (
+                <span className="step-meta-always">always here</span>
               )}
             </li>
           );
