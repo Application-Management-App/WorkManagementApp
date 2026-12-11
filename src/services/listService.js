@@ -71,17 +71,38 @@ export async function deleteList(listId) {
   appQuery.equalTo("list", listId);
   const applications = await appQuery.find();
 
-  applications.forEach((app) => {
-    app.unset("list");
-  })
-  await Parse.Object.saveAll(applications);
+  if (applications.length > 0) {
+    applications.forEach((app) => {
+      app.unset("list");
+    })
+    await Parse.Object.saveAll(applications);
+  }
 
   // Delete list
   const List = Parse.Object.extend("List");
   const listQuery = new Parse.Query(List);
   const list = await listQuery.get(listId);
 
+  const members = await getMembers(listId);
+  await Promise.all(members.map((m) => stopSharing(listId, m.userId)));   // Stop sharing list with everyone
+
   await list.destroy();
+}
+
+/**
+ * 
+ * @param {string} listId 
+ * @param {string} newName 
+ * @returns 
+ */
+export async function updateList(listId, newName) {
+  const List = Parse.Object.extend("List");
+  const query = new Parse.Query(List);
+  
+  const list = await query.get(listId);
+  list.set("name", newName);
+
+  await list.save();
 }
 
 /**

@@ -25,7 +25,7 @@ import SettingsPanel from "../components/SettingsPanel.jsx";
 import underline from "../assets/underline.svg";
 import { buildReminders } from "../utilities/reminders.js";
 import { getComments, addComment, deleteComment } from "../services/commentService.js";
-import { getMyLists, createList, getSharedWithMe, deleteList } from "../services/listService.js";
+import { getMyLists, createList, getSharedWithMe, deleteList, updateList } from "../services/listService.js";
 import { migrateCompanyNameData, migrateContactPersonData } from "../services/migrateData.js";
 import ConfirmationOverlay from "../components/ConfirmationOverlay.jsx";
 
@@ -48,6 +48,8 @@ export default function DashboardPage({ user, onLogout }) {
   const [showAddForm, setShowAddForm] = useState(false);
   const [editingApp, setEditingApp] = useState(null);
   const [lists, setLists] = useState([]);
+  const [editList, setEditList] = useState(false);
+  const [newListName, setNewListName] = useState("");
   const [showLists, setShowLists] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   // Which applications the start screen shows: null = all, "unsorted", or a list id
@@ -60,6 +62,8 @@ export default function DashboardPage({ user, onLogout }) {
   // Confirmation overlay
   const [showOverlay, setShowOverlay] = useState(false);
   const [overlayData, setOverlayData] = useState({ title: "", msg: "", cancelBtnText: "", confirmBtnText: "" });
+
+  const [error, setError] = useState("");
 
   /**
    * Work out the reminders (deadlines and follow-ups that are due) for the
@@ -433,6 +437,37 @@ export default function DashboardPage({ user, onLogout }) {
   }
 
   /**
+   * Saves the new list name
+   * Throws an error message if name left empty
+   * 
+   * @param {*} e 
+   * @returns 
+   */
+  async function handleEditList(e) {
+    e.preventDefault();
+    setError("");
+
+    if (newListName.trim() === "") {
+      setError("Give the list a name.");
+      return;
+    }
+    try {
+      await updateList(activeListId, newListName);
+
+      setLists(await getMyLists());
+      setSharedLists(await getSharedWithMe());
+
+      const apps = await getApplications();
+      setApplications(apps);
+
+      setNewListName("");
+      setEditList(false);
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  /**
    * Delete an application after user confirmation via window.confirm().
    * Also removes associated tasks (handled by applicationService).
    * After deletion, selects the first remaining application.
@@ -687,16 +722,53 @@ export default function DashboardPage({ user, onLogout }) {
             </button>
           )}
         </nav>
-        <div className="page-title">
-          <h1>
-            {pageTitle}
-            {/* Pencil underline: decoration only, hidden from screen readers */}
-            <img src={underline} alt="" aria-hidden="true" className="title-underline" />
-          </h1>
-          {mainView === "apps" && sharedList && (
-            <p className="text-meta">Shared by {sharedList.ownerName}</p>
-          )}
-        </div>
+        {!editList ? (
+          <div className="page-title-container">
+            <div className="page-title">
+              <h1>
+                {pageTitle}
+                {/* Pencil underline: decoration only, hidden from screen readers */}
+                <img src={underline} alt="" aria-hidden="true" className="title-underline" />
+              </h1>
+              {mainView === "apps" && sharedList && (
+                <p className="text-meta">Shared by {sharedList.ownerName}</p>
+              )}
+            </div>
+            {canListBeDeleted && (
+              <button className="ghost-btn" onClick={() => {
+                setNewListName(pageTitle);    // This makes the rename input text field start with the list name as its value
+                setEditList(true)
+              }}>
+                Rename ›
+              </button>
+            )}
+          </div>
+        ) : (
+          <form className="new-list-form" onSubmit={handleEditList}>
+            <div className="form-field">
+              <label htmlFor="newList">{`Rename ${pageTitle}`}</label>
+              <input
+                id="newList"
+                type="text"
+                value={newListName}
+                onChange={(e) => setNewListName(e.target.value)}
+                placeholder="e.g. Design jobs"
+                aria-invalid={error ? "true" : "false"}
+              />
+            </div>
+            {error && (
+              <p className="form-error" role="alert">
+                {error}
+              </p>
+            )}
+            <div className="button-row">
+              <button type="submit" className="btn btn-primary">Save</button>
+              <button type="button" className="btn btn-secondary" onClick={() => setEditList(false)}>
+                Cancel
+              </button>
+            </div>
+          </form>
+        )}
         {mainView === "apps" && !sharedList && reminders.length > 0 && (
           <section className="reminders" aria-labelledby="remindersHeading">
             <h2 id="remindersHeading" className="visually-hidden">Next steps</h2>
