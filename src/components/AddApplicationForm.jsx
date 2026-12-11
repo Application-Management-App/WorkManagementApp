@@ -18,8 +18,9 @@ import { findAllCompanies, findAllContactPeople } from "../services/companyConta
  * @param {string|null} [props.defaultListId] - List preselected for a new application
  * @param {string} [props.backLabel] - Where the mobile back button leads (list name)
  * @param {Function} [props.onDelete] - Edit mode only: delete this application
+ * @param {Object} props.onOpenOverlay
  */
-export default function AddApplicationForm({ initialData, onSubmit, onCancel, onBack, lists = [], defaultListId = null, backLabel = "All applications", onDelete }) {
+export default function AddApplicationForm({ initialData, onSubmit, onCancel, onBack, lists = [], defaultListId = null, backLabel = "All applications", onDelete, onOpenOverlay }) {
   const isEditing = Boolean(initialData);
 
   // Company {companyName: "", contactPerson: {}}
@@ -82,24 +83,20 @@ export default function AddApplicationForm({ initialData, onSubmit, onCancel, on
     }).catch(console.error)
   }, [companyName, companies]);
 
-  const filteredCompanies = companies.filter((c) => autoSuggestionFilter(true, c.companyName, companyName));
-  const filteredContacts = companyContacts.filter((c) => autoSuggestionFilter(false, c.contactName, contactName));
+  const filteredCompanies = companies.filter((c) => autoSuggestionFilter(c.companyName, companyName));
+  const filteredContacts = companyContacts.filter((c) => autoSuggestionFilter(c.contactName, contactName));
 
   /**
-   * @param {boolean} isCompanyNameField
    * @param {string} fieldValue           // What is written in the input field
    * @param {string} valueToFilter        // What it's being compared with
    * @returns {boolean}
    */
-  function autoSuggestionFilter(isCompanyNameField, fieldValue, valueToFilter) {
+  function autoSuggestionFilter(fieldValue, valueToFilter) {
     const fV = fieldValue ?? "";
     const filterV = valueToFilter ?? "";
     return fV.toLowerCase().includes(filterV.trim().toLowerCase());
   }
 
-  function changedCompanyName() {
-    
-  }
   function selectSuggestedCompany(company) {
     setCompanyName(company.companyName);
     setCompanyNameFieldFocused(false);
@@ -137,6 +134,16 @@ export default function AddApplicationForm({ initialData, onSubmit, onCancel, on
       postingText: postingText.trim(),
       listId: listId || null,
     });
+  }
+
+  function handleDeleteInput(e) {
+    onOpenOverlay({
+      title: `Delete ${companyName}?`,
+      msg: `This action is permanent. Deleted applications can't be recovered`,
+      cancelBtnText: "Cancel",
+      confirmBtnText: "Delete"
+    });
+    onDelete(e);
   }
 
   return (
@@ -372,7 +379,7 @@ export default function AddApplicationForm({ initialData, onSubmit, onCancel, on
       </form>
 
       {isEditing && onDelete && (
-        <button className="btn btn-danger delete-application" onClick={onDelete}>
+        <button className="btn btn-danger delete-application" onClick={(e) => handleDeleteInput(e)}>
           Delete application
         </button>
       )}

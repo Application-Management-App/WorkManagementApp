@@ -1,3 +1,4 @@
+import parse from "parse";
 import Parse from "./parse.js";
 
 /**
@@ -53,6 +54,34 @@ export async function createList(name) {
 
   const saved = await list.save();
   return toPlainList(saved);
+}
+
+
+/**
+ * Delete the list
+ * Relocates all applications inside this list to the "Unsorted" list
+ * then destroys the list.
+ *
+ * @param {string} listId - Parse object ID of the list to delete
+ */
+export async function deleteList(listId) {
+  // Find and move all applications
+  const Application = Parse.Object.extend("Application");
+  const appQuery = new Parse.Query(Application);
+  appQuery.equalTo("list", listId);
+  const applications = await appQuery.find();
+
+  applications.forEach((app) => {
+    app.unset("list");
+  })
+  await Parse.Object.saveAll(applications);
+
+  // Delete list
+  const List = Parse.Object.extend("List");
+  const listQuery = new Parse.Query(List);
+  const list = await listQuery.get(listId);
+
+  await list.destroy();
 }
 
 /**

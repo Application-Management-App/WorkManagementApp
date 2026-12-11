@@ -25,7 +25,7 @@ import SettingsPanel from "../components/SettingsPanel.jsx";
 import underline from "../assets/underline.svg";
 import { buildReminders } from "../utilities/reminders.js";
 import { getComments, addComment, deleteComment } from "../services/commentService.js";
-import { getMyLists, createList, getSharedWithMe } from "../services/listService.js";
+import { getMyLists, createList, getSharedWithMe, deleteList } from "../services/listService.js";
 import { migrateCompanyNameData, migrateContactPersonData } from "../services/migrateData.js";
 import ConfirmationOverlay from "../components/ConfirmationOverlay.jsx";
 
@@ -43,7 +43,6 @@ export default function DashboardPage({ user, onLogout }) {
   const [reminders, setReminders] = useState([]);
   const [selectedApp, setSelectedApp] = useState(null);
   const [selectedTasks, setSelectedTasks] = useState([]);
-  const [selectedFiles, setSelectedFiles] = useState([]);
   const [comments, setComments] = useState([]);
   const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
   const [showAddForm, setShowAddForm] = useState(false);
@@ -58,7 +57,9 @@ export default function DashboardPage({ user, onLogout }) {
   const [sharedList, setSharedList] = useState(null);
   const [sharedApps, setSharedApps] = useState([]);
 
+  // Confirmation overlay
   const [showOverlay, setShowOverlay] = useState(false);
+  const [overlayData, setOverlayData] = useState({ title: "", msg: "", cancelBtnText: "", confirmBtnText: "" });
 
   /**
    * Work out the reminders (deadlines and follow-ups that are due) for the
@@ -350,15 +351,7 @@ export default function DashboardPage({ user, onLogout }) {
     }
   }
 
-  /**
-   * Add a new file to the selected application.
-   */
-  async function handleAddFile() {
-    try {
-    } catch (err) { 
-    }
-  }
-
+  
   /**
    * Change an application's status.
    * Updates both the database and local React state to keep the UI in sync.
@@ -475,7 +468,13 @@ export default function DashboardPage({ user, onLogout }) {
    * @param {string} listId
    */
   async function handleDeleteList(listId) {
-
+    try {
+      await deleteList(listId);
+      setLists(await getMyLists());
+      setShowLists(true);
+    } catch (err) {
+      console.error("Failed to delete list:", err);
+    }
   }
 
   /**
@@ -492,17 +491,6 @@ export default function DashboardPage({ user, onLogout }) {
       }
     } catch (err) {
       console.error("Failed to delete task:", err);
-    }
-  }
-
-  /**
-   * Delete a single file and refresh the file list.
-   */
-  async function handleDeleteFile() {
-    try {
-      
-    } catch (err) {
-      
     }
   }
 
@@ -577,12 +565,6 @@ export default function DashboardPage({ user, onLogout }) {
     setShowOverlay(show);
   }
 
-  function handleOverlayConfirmation(e, show) {
-    handleToggleShowOverlay(e, show);
-    handleDeleteApplication(editingApp?.id);
-  }
-
-
   // Applications shown on the start screen, depending on the opened list
   const visibleApps = sharedList
     ? sharedApps
@@ -599,6 +581,8 @@ export default function DashboardPage({ user, onLogout }) {
       : activeListId === "unsorted"
         ? "Unsorted"
         : lists.find((list) => list.id === activeListId)?.name ?? "List";
+
+  const canListBeDeleted = !sharedList && activeListId !== null && activeListId !== "unsorted";
 
   // Decide what to show in the right panel based on current mode
   let rightPanel;
@@ -623,6 +607,7 @@ export default function DashboardPage({ user, onLogout }) {
         onSubmit={handleEditSubmit}
         onCancel={handleEditCancel}
         onBack={handleMobileBack}
+        onOpenOverlay={setOverlayData}  // Get data for delete confirmation overlay
       />
     );
   } else if (selectedApp && visibleApps.length > 0) {
@@ -633,9 +618,6 @@ export default function DashboardPage({ user, onLogout }) {
         onToggleTask={handleToggleTask}
         onAddTask={handleAddTask}
         onDeleteTask={handleDeleteTask}
-        files={selectedFiles}
-        onAddFile={handleAddFile}
-        onDeleteFile={handleDeleteFile}
         onStatusChange={handleStatusChange}
         onEdit={handleEditClick}
         lists={lists}
@@ -655,13 +637,16 @@ export default function DashboardPage({ user, onLogout }) {
   let overlayPanel;
   if (showOverlay){
     overlayPanel = <ConfirmationOverlay
-      isShown={showOverlay}
-      title={`Delete ${lists.name}`}
-      message='Deleting the list does not delete the applications inside it. They get relocated to "Unsorted"'
-      cancelText="Cancel"
-      confirmText="Delete"
+      title={overlayData?.title}
+      msg={overlayData?.msg}
+      cancelText={overlayData?.cancelBtnText}
+      confirmText={overlayData?.confirmBtnText}
       onCancel={(e) => handleToggleShowOverlay(e, false)}
-      onConfirm={(e) => handleOverlayConfirmation(e, false)}
+      onConfirm={(e) => {
+        handleToggleShowOverlay(e, false)
+        if (editingApp) { handleDeleteApplication(editingApp?.id); }
+        else { handleDeleteList(activeListId === "unsorted" ? null : activeListId); }
+      }}
     />
   };
 
@@ -757,9 +742,23 @@ export default function DashboardPage({ user, onLogout }) {
                 isSelected={selectedApp?.id === app.id}
                 onSelect={handleSelectApp}
               />
-            ))
-          ) : (
-            <p className="detail-muted detail-empty">This list is empty. Press "+ Add" to create an application</p>
+            ))) : (
+              <p className="detail-muted detail-empty">This list is empty. Press "+ Add" to create an application</p>
+            )
+          }
+          {canListBeDeleted && (
+            <button className="btn btn-danger delete-application" onClick={(e) => {
+              setOverlayData({
+                title: `Delete ${title}?`,
+                msg: `Deleting the list will not delete the ${visibleApps.length} applications inside it. They will be relocated to the "Unsorted" list`,
+                cancelBtnText: "Cancel",
+                confirmBtnText: "Confirm"
+              },
+              handleToggleShowOverlay(e, true, true)
+            )
+            }}>
+              Delete List
+            </button>
           )}
         </main>
         )}
