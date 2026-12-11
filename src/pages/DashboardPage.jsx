@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   getApplications,
   getApplicationsInList,
@@ -22,6 +22,7 @@ import DetailPanel from "../components/DetailPanel.jsx";
 import AddApplicationForm from "../components/AddApplicationForm.jsx";
 import ListsPanel from "../components/ListsPanel.jsx";
 import SettingsPanel from "../components/SettingsPanel.jsx";
+import ShareBox from "../components/ShareBox.jsx";
 import underline from "../assets/underline.svg";
 import { buildReminders } from "../utilities/reminders.js";
 import { getComments, addComment, deleteComment } from "../services/commentService.js";
@@ -54,6 +55,10 @@ export default function DashboardPage({ user, onLogout }) {
   // A list someone shared with me that is open right now (view only), or null
   const [sharedList, setSharedList] = useState(null);
   const [sharedApps, setSharedApps] = useState([]);
+  // Is the share pop-up open on the list page?
+  const [showShare, setShowShare] = useState(false);
+  // The "Share list" button, so focus can go back to it when the pop-up closes
+  const shareButtonRef = useRef(null);
 
   /**
    * Work out the reminders (deadlines and follow-ups that are due) for the
@@ -184,6 +189,7 @@ export default function DashboardPage({ user, onLogout }) {
    * @param {{id: string, name: string, ownerName: string}} list
    */
   async function handleOpenShared(list) {
+    setShowShare(false);
     try {
       const apps = await getApplicationsInList(list.id);
       setSharedList(list);
@@ -207,6 +213,7 @@ export default function DashboardPage({ user, onLogout }) {
 
   /** From inside a list (own or shared), go back to the "My lists" screen */
   function handleBackToLists() {
+    setShowShare(false);
     if (sharedList) handleLeaveShared();
     setActiveListId(null);
     setShowSettings(false);
@@ -215,6 +222,7 @@ export default function DashboardPage({ user, onLogout }) {
 
   /** Back to the start screen with all my applications */
   function handleShowAll() {
+    setShowShare(false);
     if (sharedList) handleLeaveShared();
     setActiveListId(null);
     setShowLists(false);
@@ -511,6 +519,17 @@ export default function DashboardPage({ user, onLogout }) {
     setLists(await getMyLists());
   }
 
+  /** Close the share pop-up and put focus back on the "Share list" button */
+  function handleCloseShare() {
+    setShowShare(false);
+    shareButtonRef.current?.focus();
+  }
+
+  /** After sharing or stopping, reload my lists so "Shared with" is up to date */
+  async function handleSharingChanged() {
+    setLists(await getMyLists());
+  }
+
   /**
    * Show one list on the start screen (or all, or Unsorted)
    * and close the "My lists" screen.
@@ -518,6 +537,7 @@ export default function DashboardPage({ user, onLogout }) {
    * @param {string|null} listId - List id, "unsorted", or null for all
    */
   function handleOpenList(listId) {
+    setShowShare(false);
     setActiveListId(listId);
     setShowLists(false);
   }
@@ -544,6 +564,13 @@ export default function DashboardPage({ user, onLogout }) {
       : activeListId === "unsorted"
         ? "Unsorted"
         : lists.find((list) => list.id === activeListId)?.name ?? "List";
+
+  // The own list that is open (not All, not Unsorted, not shared with me):
+  // only then the title row gets "Share list" and the "Shared with" line
+  const activeList =
+    !sharedList && activeListId && activeListId !== "unsorted"
+      ? lists.find((list) => list.id === activeListId) ?? null
+      : null;
 
   // Decide what to show in the right panel based on current mode
   let rightPanel;
@@ -628,13 +655,31 @@ export default function DashboardPage({ user, onLogout }) {
           )}
         </nav>
         <div className="page-title">
-          <h1>
-            {pageTitle}
-            {/* Pencil underline: decoration only, hidden from screen readers */}
-            <img src={underline} alt="" aria-hidden="true" className="title-underline" />
-          </h1>
+          {/* Title row (wireframe 05h-after): list name, "Share list" on the right */}
+          <div className="page-title-row">
+            <h1>
+              {pageTitle}
+              {/* Pencil underline: decoration only, hidden from screen readers */}
+              <img src={underline} alt="" aria-hidden="true" className="title-underline" />
+            </h1>
+            {mainView === "apps" && activeList && (
+              <button
+                ref={shareButtonRef}
+                className="btn btn-secondary"
+                aria-haspopup="dialog"
+                aria-expanded={showShare}
+                onClick={() => setShowShare(true)}
+              >
+                Share list
+              </button>
+            )}
+          </div>
           {mainView === "apps" && sharedList && (
             <p className="text-meta">Shared by {sharedList.ownerName}</p>
+          )}
+          {/* Only shown when the list is shared (wireframe 05h-after2) */}
+          {mainView === "apps" && activeList?.memberNames?.length > 0 && (
+            <p className="text-meta">Shared with {activeList.memberNames.join(", ")}</p>
           )}
         </div>
         {mainView === "apps" && !sharedList && reminders.length > 0 && (
@@ -661,7 +706,6 @@ export default function DashboardPage({ user, onLogout }) {
             onCreate={handleCreateList}
             sharedLists={sharedLists}
             onOpenShared={handleOpenShared}
-            onSharingChanged={async () => setLists(await getMyLists())}
           />
         ) : (
         <main className="dashboard">
@@ -688,6 +732,11 @@ export default function DashboardPage({ user, onLogout }) {
             not to My lists or Settings */}
         {mainView === "apps" && rightPanel}
       </div>
+
+      {/* Share pop-up over the list page (wireframes 05f-after, 05f2-after) */}
+      {mainView === "apps" && activeList && showShare && (
+        <ShareBox list={activeList} onChange={handleSharingChanged} onClose={handleCloseShare} />
+      )}
     </div>
   );
 }

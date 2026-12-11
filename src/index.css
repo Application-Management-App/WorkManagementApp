@@ -585,10 +585,9 @@ html, body { overflow-x: hidden; }
   cursor: pointer;
 }
 .list-name { font-size: 17px; line-height: 22px; font-weight: 700; }
-.list-share { color: var(--indigo); text-decoration: underline; padding: 0 var(--space-2); }
 .avatars { margin-right: 0; }
 
-/* Sharing box under a list row (wireframe 04b0) */
+/* Share card (pop-up on the list page, wireframes 05f-after / 05f2-after) */
 .share-box { display: flex; flex-direction: column; gap: var(--space-3); align-items: flex-start; margin-bottom: var(--space-2); }
 .share-form { width: 100%; display: flex; flex-direction: column; gap: var(--space-2); }
 .share-input-row { display: flex; gap: var(--space-2); }
@@ -717,3 +716,69 @@ html, body { overflow-x: hidden; }
 
 /* Reminder text: 6 px between company and what is due, as in the Figma component */
 .reminder-company { margin-right: 6px; }
+
+/* ============================================================
+   Sharing on the list page (after the usability test)
+   ============================================================ */
+
+/* Title row: list name on the left, "Share list" on the right (05h-after) */
+.page-title { width: 100%; }
+.page-title-row {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.page-title-row h1 { min-width: 0; overflow-wrap: anywhere; }
+.page-title-row .btn { flex-shrink: 0; }
+
+/* Dimmed background behind the share pop-up; above the floating "+ Add" */
+.share-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: rgba(41, 37, 33, 0.45);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: calc(var(--space-7) * 3) var(--space-4) var(--space-4);
+  overflow-y: auto;
+}
+
+/* The card itself */
+.share-dialog {
+  width: 100%;
+  max-width: 440px;
+  margin: 0;
+  border: 2px solid var(--charcoal);
+  box-shadow: var(--shadow-hover);
+}
+
+/* Title with × in the top-right corner */
+.share-box-header {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+}
+.share-close {
+  min-width: 44px;
+  min-height: 44px;
+  margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) 0;
+  font-size: 1.6rem;
+  line-height: 1;
+  justify-content: center;
+}
+
+/* Divider line above "Shared with (1)" */
+.share-members {
+  width: 100%;
+  border-top: 1px solid var(--line);
+  padding-top: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.share-members .member-row:last-child { border-bottom: none; }
