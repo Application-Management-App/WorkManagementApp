@@ -34,8 +34,6 @@ const formatDate = (d) =>
  * @param {Function} props.onToggleTask - Toggle task completion (taskId)
  * @param {Function} props.onAddTask - Add a new custom task (title)
  * @param {Function} props.onDeleteTask - Delete a task (taskId)
- * @param {Function} props.onAddFile - Add a new file
- * @param {Function} props.onDeleteFile - Delete a file
  * @param {Function} props.onStatusChange - Change application status (appId, newStatus)
  * @param {Function} props.onEdit - Enter edit mode for this application
  * @param {Function} [props.onBack] - Mobile back button handler
@@ -67,15 +65,11 @@ export default function DetailPanel({
   backLabel = "All applications",
   lists = [],
   onListChange,
-  files = [],
-  onAddFile,
-  onDeleteFile,
 }) {
   const [newStepTitle, setNewStepTitle] = useState("");
   //const [newFileTitle, setNewFileTitle] = useState("");
   const [newComment, setNewComment] = useState("");
   const [showAddStep, setShowAddStep] = useState(false);
-  const [showAddFile, setShowAddFile] = useState(false);
   const [postingOpen, setPostingOpen] = useState(false);
 
   if (!application) return null;
@@ -86,10 +80,6 @@ export default function DetailPanel({
     onAddTask(newStepTitle.trim());
     setNewStepTitle("");
     setShowAddStep(false);
-  }
-
-  function handleAddFile() {
-
   }
 
   /** Post a comment, then empty the field */
@@ -361,8 +351,9 @@ export default function DetailPanel({
           Post
         </button>
       </form>
-
-      <h3 className="detail-section-title">Attached Files</h3>
+      
+      {/* 
+        <h3 className="detail-section-title">Attached Files</h3>
       <ul className="file-list">
         {files.length === 0 ? (
           <p className="detail-muted file-empty">No files yet. Upload your CV or cover letter here</p>
@@ -386,6 +377,11 @@ export default function DetailPanel({
           + Add File
         </button>
       )}
+
+
+
+
+      */}
 
       {application.postingText && (
         <>

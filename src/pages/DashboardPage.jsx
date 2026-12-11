@@ -723,24 +723,24 @@ export default function DashboardPage({ user, onLogout }) {
           )}
         </nav>
         {!editList ? (
-          <div className="page-title-container">
-            <div className="page-title">
-              <h1>
+          <div className="page-title">
+            <h1>
+              <span className="title-text-row">
                 {pageTitle}
-                {/* Pencil underline: decoration only, hidden from screen readers */}
-                <img src={underline} alt="" aria-hidden="true" className="title-underline" />
-              </h1>
-              {mainView === "apps" && sharedList && (
-                <p className="text-meta">Shared by {sharedList.ownerName}</p>
-              )}
-            </div>
-            {canListBeDeleted && (
-              <button className="ghost-btn" onClick={() => {
-                setNewListName(pageTitle);    // This makes the rename input text field start with the list name as its value
-                setEditList(true)
-              }}>
-                Rename ›
-              </button>
+                {canListBeDeleted && (
+                  <button className="ghost-btn" onClick={() => {
+                    setNewListName(pageTitle);    // This makes the rename input text field start with the list name as its value
+                    setEditList(true)
+                  }}>
+                    Edit ›
+                  </button>
+                )}
+              </span>
+              {/* Pencil underline: decoration only, hidden from screen readers */}
+              <img src={underline} alt="" aria-hidden="true" className="title-underline" />
+            </h1>
+            {mainView === "apps" && sharedList && (
+              <p className="text-meta">Shared by {sharedList.ownerName}</p>
             )}
           </div>
         ) : (
@@ -766,6 +766,20 @@ export default function DashboardPage({ user, onLogout }) {
               <button type="button" className="btn btn-secondary" onClick={() => setEditList(false)}>
                 Cancel
               </button>
+              {canListBeDeleted && (
+                <button type="button" className="btn btn-danger delete-application" onClick={(e) => {
+                  setOverlayData({
+                    title: `Delete ${title}?`,
+                    msg: `Deleting the list will not delete the ${visibleApps.length} applications inside it. They will be relocated to the "Unsorted" list`,
+                    cancelBtnText: "Cancel",
+                    confirmBtnText: "Confirm"
+                  },
+                  handleToggleShowOverlay(e, true, true)
+                )
+                }}>
+                  Delete List
+                </button>
+              )}
             </div>
           </form>
         )}
@@ -818,20 +832,6 @@ export default function DashboardPage({ user, onLogout }) {
               <p className="detail-muted detail-empty">This list is empty. Press "+ Add" to create an application</p>
             )
           }
-          {canListBeDeleted && (
-            <button className="btn btn-danger delete-application" onClick={(e) => {
-              setOverlayData({
-                title: `Delete ${title}?`,
-                msg: `Deleting the list will not delete the ${visibleApps.length} applications inside it. They will be relocated to the "Unsorted" list`,
-                cancelBtnText: "Cancel",
-                confirmBtnText: "Confirm"
-              },
-              handleToggleShowOverlay(e, true, true)
-            )
-            }}>
-              Delete List
-            </button>
-          )}
         </main>
         )}
         {/* The detail view belongs to the application screens only,
