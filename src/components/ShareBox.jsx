@@ -72,7 +72,7 @@ export default function ShareBox({ list, onChange, onClose }) {
   return (
     // The dimmed background: a click on it (not on the card) closes the pop-up
     <div
-      className="share-backdrop"
+      className="overlay-backdrop share-backdrop"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}

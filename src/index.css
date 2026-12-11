@@ -23,7 +23,7 @@
   --green-tint: #DDF0E3;
   --red: #B42335;
   --red-tint: #F8DEDE;
-  --dark-overlay: rgba(0, 0, 0, 0.6);
+  --dark-overlay: rgba(41, 37, 33, 0.45);
 
   /* Spacing scale (4px base) */
   --space-1: 4px;  --space-2: 8px;   --space-3: 12px;
@@ -134,13 +134,16 @@ body {
   gap: var(--space-5);
 }
 
-.page-title { display: flex; flex-direction: column; align-items: flex-start; }
+.page-title { display: flex; flex-direction: row; align-items: flex-start; width: 100%; max-width: 100%; gap: var(--space-7); margin-top: var(--space-3);}
 .page-title h1 { display: flex; flex-direction: column; overflow-wrap: break-word; }
+.page-title .btn {margin-left: auto;}
+
 .title-text-row { display: block;}
-.title-text-row .ghost-btn {display: inline-flex; align-items: center;  white-space: nowrap; font-size: 14px; margin-left: var(--space-3);}
+.title-text-row .ghost-btn {display: inline-flex; align-items: center;  white-space: nowrap; font-size: 14px; margin-left: var(--space-3); }
+
 .button-row .btn-danger {margin-top: 0; margin-left: auto; transform: translateY(calc(var(--space-2) * -1));}
 
-.title-underline { width: 100%; height: 14px; padding-right: var(--space-5);}
+.title-underline { width: 100%; height: 14px; max-width: 100%; margin-bottom: var(--space-2);}
 .reminders { display: flex; flex-direction: column; gap: var(--space-2); }
 
 /* Top navigation bar inside the header band */
@@ -814,26 +817,10 @@ html, body { overflow-x: hidden; }
    Sharing on the list page
    ============================================================ */
 
-/* Title row: list name on the left, "Share list" on the right */
-.page-title { width: 100%; }
-.page-title-row {
-  width: 100%;
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: var(--space-3);
-}
-.page-title-row h1 { min-width: 0; overflow-wrap: anywhere; }
-.page-title-row .btn { flex-shrink: 0; }
+
 
 /* Dimmed background behind the share pop-up; above the floating "+ Add" */
 .share-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 200;
-  background: rgba(41, 37, 33, 0.45);
-  display: flex;
-  justify-content: center;
   align-items: flex-start;
   padding: calc(var(--space-7) * 3) var(--space-4) var(--space-4);
   overflow-y: auto;

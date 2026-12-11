@@ -792,6 +792,13 @@ export default function DashboardPage({ user, onLogout }) {
                 </span>
                 {/* Pencil underline: decoration only, hidden from screen readers */}
                 <img src={underline} alt="" aria-hidden="true" className="title-underline" />
+                {mainView === "apps" && sharedList && (
+                  <p className="text-meta">Shared by {sharedList.ownerName}</p>
+                )}
+                {/* Only shown when the list is shared */}
+                {mainView === "apps" && activeList?.memberNames?.length > 0 && (
+                  <p className="text-meta">Shared with {activeList.memberNames.join(", ")}</p>
+                )}
               </h1>
               {mainView === "apps" && activeList && (
                 <button
@@ -801,17 +808,10 @@ export default function DashboardPage({ user, onLogout }) {
                   aria-expanded={showShare}
                   onClick={() => setShowShare(true)}
                 >
-                  Share list
+                  Share
                 </button>
               )}
             </div>
-            {mainView === "apps" && sharedList && (
-              <p className="text-meta">Shared by {sharedList.ownerName}</p>
-            )}
-            {/* Only shown when the list is shared */}
-            {mainView === "apps" && activeList?.memberNames?.length > 0 && (
-              <p className="text-meta">Shared with {activeList.memberNames.join(", ")}</p>
-            )}
           </>
         ) : (
           <form className="new-list-form" onSubmit={handleEditList}>
