@@ -24,9 +24,10 @@ import ListsPanel from "../components/ListsPanel.jsx";
 import SettingsPanel from "../components/SettingsPanel.jsx";
 import ShareBox from "../components/ShareBox.jsx";
 import underline from "../assets/underline.svg";
-import { buildReminders } from "../utilities/reminders.js";
+import { buildReminders, DEFAULT_REMINDER_SETTINGS } from "../utilities/reminders.js";
 import { getComments, addComment, deleteComment } from "../services/commentService.js";
 import { getMyLists, createList, getSharedWithMe } from "../services/listService.js";
+import { getReminderSettings, saveReminderSettings } from "../services/settingsService.js";
 
 /**
  * Main dashboard page — the single top-level page component.
@@ -40,6 +41,8 @@ import { getMyLists, createList, getSharedWithMe } from "../services/listService
 export default function DashboardPage({ user, onLogout }) {
   const [applications, setApplications] = useState([]);
   const [reminders, setReminders] = useState([]);
+  // The user's reminder settings (Settings screen); null until loaded
+  const [reminderSettings, setReminderSettings] = useState(null);
   const [selectedApp, setSelectedApp] = useState(null);
   const [selectedTasks, setSelectedTasks] = useState([]);
   const [comments, setComments] = useState([]);
@@ -65,10 +68,25 @@ export default function DashboardPage({ user, onLogout }) {
    * header band. The rules live in utilities/reminders.js.
    *
    * @param {Array<Object>} apps - List of application objects
+   * @param {Object|null} [settings] - Reminder settings to use; by default the
+   *   current ones (null before they are loaded means the defaults)
    */
-  async function refreshReminders(apps) {
+  async function refreshReminders(apps, settings = reminderSettings) {
     const sentDates = await getSentDates(apps.map((app) => app.id));
-    setReminders(buildReminders(apps, sentDates, new Date()));
+    setReminders(buildReminders(apps, sentDates, new Date(), settings ?? undefined));
+  }
+
+  /**
+   * Save new reminder settings and recalculate the reminders straight away
+   * ("Saving recalculates all existing reminders"). Errors are passed on,
+   * so SettingsPanel can show them.
+   *
+   * @param {Object} settings - {deadline, followUpAfterDeadline, followUpAfterSent}
+   */
+  async function handleSaveSettings(settings) {
+    await saveReminderSettings(settings);
+    setReminderSettings(settings);
+    await refreshReminders(applications, settings);
   }
 
   /**
@@ -125,7 +143,16 @@ export default function DashboardPage({ user, onLogout }) {
         setApplications(apps);
         setLists(await getMyLists());
         setSharedLists(await getSharedWithMe());
-        await refreshReminders(apps);
+        // Load the settings first: the reminders depend on them.
+        // If that fails, the reminders still work with the defaults.
+        let settings = null;
+        try {
+          settings = await getReminderSettings();
+          setReminderSettings(settings);
+        } catch (err) {
+          handleError(err, "Failed to load reminder settings:");
+        }
+        await refreshReminders(apps, settings);
         if (apps.length > 0) {
           setSelectedApp(apps[0]);
           await refreshSelectedTasks(apps[0].id);
@@ -655,7 +682,7 @@ export default function DashboardPage({ user, onLogout }) {
           )}
         </nav>
         <div className="page-title">
-          {/* Title row (wireframe 05h-after): list name, "Share list" on the right */}
+          {/* Title row (wireframe 05h): list name, "Share list" on the right */}
           <div className="page-title-row">
             <h1>
               {pageTitle}
@@ -677,7 +704,7 @@ export default function DashboardPage({ user, onLogout }) {
           {mainView === "apps" && sharedList && (
             <p className="text-meta">Shared by {sharedList.ownerName}</p>
           )}
-          {/* Only shown when the list is shared (wireframe 05h-after2) */}
+          {/* Only shown when the list is shared */}
           {mainView === "apps" && activeList?.memberNames?.length > 0 && (
             <p className="text-meta">Shared with {activeList.memberNames.join(", ")}</p>
           )}
@@ -697,7 +724,15 @@ export default function DashboardPage({ user, onLogout }) {
       </header>
       <div className="dashboard-container">
         {mainView === "settings" ? (
-          <SettingsPanel username={user.username} onLogout={onLogout} />
+          <SettingsPanel
+            // Until the saved settings have loaded the form shows the defaults;
+            // the key gives it a fresh start once they arrive
+            key={reminderSettings ? "loaded" : "defaults"}
+            username={user.username}
+            onLogout={onLogout}
+            settings={reminderSettings ?? DEFAULT_REMINDER_SETTINGS}
+            onSave={handleSaveSettings}
+          />
         ) : mainView === "lists" ? (
           <ListsPanel
             lists={lists}
@@ -733,7 +768,7 @@ export default function DashboardPage({ user, onLogout }) {
         {mainView === "apps" && rightPanel}
       </div>
 
-      {/* Share pop-up over the list page (wireframes 05f-after, 05f2-after) */}
+      {/* Share pop-up over the list page (wireframes 05f, 05f2) */}
       {mainView === "apps" && activeList && showShare && (
         <ShareBox list={activeList} onChange={handleSharingChanged} onClose={handleCloseShare} />
       )}

@@ -1,20 +1,35 @@
 /**
  * Reminders: which applications need attention now (R2).
  * A pure function: it only calculates from the data it gets, so it is easy
- * to test and to explain. The numbers are the defaults from our requirements.
- * changing them in Settings (FR2.1, FR2.6) comes later.
+ * to test and to explain. How many days before or after is the user's
+ * choice in Settings (FR2.1, FR2.6); these are the defaults.
  */
 
-/** A deadline reminder shows from this many days before the deadline (FR2.1) */
-export const DEADLINE_REMINDER_DAYS = 3;
-/** Follow up this many days after the deadline, if there is one (FR2.2) */
-export const FOLLOW_UP_AFTER_DEADLINE_DAYS = 14;
-/** Otherwise follow up this many days after sending (FR2.2) */
-export const FOLLOW_UP_AFTER_SENT_DAYS = 42;
+/**
+ * Default reminder settings, used until the user saves their own:
+ * - deadline: a deadline reminder shows from this long before the deadline (FR2.1)
+ * - followUpAfterDeadline: follow up this long after the deadline, if there is one (FR2.2)
+ * - followUpAfterSent: otherwise follow up this long after sending (FR2.2)
+ */
+export const DEFAULT_REMINDER_SETTINGS = {
+  deadline: { amount: 3, unit: "days" },
+  followUpAfterDeadline: { amount: 2, unit: "weeks" },
+  followUpAfterSent: { amount: 6, unit: "weeks" },
+};
 /** At most this many reminders at a time, so the pink stays meaningful */
 export const MAX_REMINDERS = 3;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * A setting in days: {amount: 2, unit: "weeks"} -> 14.
+ *
+ * @param {{amount: number, unit: string}} setting
+ * @returns {number}
+ */
+export function toDays(setting) {
+  return setting.unit === "weeks" ? setting.amount * 7 : setting.amount;
+}
 
 /** Midnight at the start of the given day, in local time */
 function startOfDay(date) {
@@ -50,8 +65,9 @@ export function fuzzyTime(days) {
 
 /**
  * Build the reminders for the header band.
- * - Deadline: the deadline is 0 to 3 days away and the application is not
- *   sent yet. A passed deadline is not shown: nothing can be saved there.
+ * - Deadline: the deadline is 0 to N days away (the user's setting, default 3)
+ *   and the application is not sent yet. A passed deadline is not shown:
+ *   nothing can be saved there.
  * - Follow-up: the application is sent, the status is still "applied"
  *   (no answer yet) and the follow-up date is reached. It stays until the
  *   status changes, because following up late is still possible.
@@ -63,9 +79,13 @@ export function fuzzyTime(days) {
  * @param {Array<Object>} applications - The user's applications
  * @param {Object<string, Date>} sentDates - Application id -> date "Application sent" was ticked
  * @param {Date} today
+ * @param {Object} [settings] - The user's reminder settings; defaults if left out
  * @returns {Array<{applicationId: string, companyName: string, kind: string, days: number}>}
  */
-export function buildReminders(applications, sentDates, today) {
+export function buildReminders(applications, sentDates, today, settings = DEFAULT_REMINDER_SETTINGS) {
+  const deadlineDays = toDays(settings.deadline);
+  const afterDeadlineDays = toDays(settings.followUpAfterDeadline);
+  const afterSentDays = toDays(settings.followUpAfterSent);
   const deadlines = [];
   const followUps = [];
 
@@ -76,13 +96,13 @@ export function buildReminders(applications, sentDates, today) {
     if (!sent) {
       if (!app.deadline) continue;
       const days = daysBetween(today, app.deadline);
-      if (days >= 0 && days <= DEADLINE_REMINDER_DAYS) {
+      if (days >= 0 && days <= deadlineDays) {
         deadlines.push({ applicationId: app.id, companyName: app.companyName, kind: "application due", days });
       }
     } else if (app.status === "applied") {
       const followUpDate = app.deadline
-        ? new Date(startOfDay(app.deadline).getTime() + FOLLOW_UP_AFTER_DEADLINE_DAYS * DAY_MS)
-        : new Date(startOfDay(sent).getTime() + FOLLOW_UP_AFTER_SENT_DAYS * DAY_MS);
+        ? new Date(startOfDay(app.deadline).getTime() + afterDeadlineDays * DAY_MS)
+        : new Date(startOfDay(sent).getTime() + afterSentDays * DAY_MS);
       const days = daysBetween(today, followUpDate);
       if (days <= 0) {
         followUps.push({ applicationId: app.id, companyName: app.companyName, kind: "follow up", days });

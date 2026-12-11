@@ -3,11 +3,9 @@ import { getMembers, shareList, stopSharing } from "../services/listService.js";
 
 /**
  * Share card for one list, shown as a pop-up over the list page
- * (wireframes 05f-after and 05f2-after): share by exact username,
- * who it is shared with, "Stop sharing", and × in the corner to close.
- * After the usability test the "Close" link at the bottom moved to the
- * × in the top-right corner. Escape and a click on the dimmed
- * background close it too.
+ * (wireframes 05f and 05f2): share by exact username, who it is shared
+ * with, and "Stop sharing". It closes with the × in the corner, Escape,
+ * or a click on the dimmed background.
  *
  * @param {Object} props
  * @param {{id: string, name: string}} props.list - The list to share
@@ -86,7 +84,7 @@ export default function ShareBox({ list, onChange, onClose }) {
         aria-labelledby={`share-title-${list.id}`}
       >
         <div className="share-box-header">
-          <h3 id={`share-title-${list.id}`}>Sharing “{list.name}”</h3>
+          <h3 id={`share-title-${list.id}`}>Sharing "{list.name}"</h3>
           <button
             type="button"
             className="ghost-btn share-close"

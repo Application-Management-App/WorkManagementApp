@@ -587,7 +587,7 @@ html, body { overflow-x: hidden; }
 .list-name { font-size: 17px; line-height: 22px; font-weight: 700; }
 .avatars { margin-right: 0; }
 
-/* Share card (pop-up on the list page, wireframes 05f-after / 05f2-after) */
+/* Share card (pop-up on the list page, wireframes 05f / 05f2) */
 .share-box { display: flex; flex-direction: column; gap: var(--space-3); align-items: flex-start; margin-bottom: var(--space-2); }
 .share-form { width: 100%; display: flex; flex-direction: column; gap: var(--space-2); }
 .share-input-row { display: flex; gap: var(--space-2); }
@@ -718,10 +718,10 @@ html, body { overflow-x: hidden; }
 .reminder-company { margin-right: 6px; }
 
 /* ============================================================
-   Sharing on the list page (after the usability test)
+   Sharing on the list page
    ============================================================ */
 
-/* Title row: list name on the left, "Share list" on the right (05h-after) */
+/* Title row: list name on the left, "Share list" on the right */
 .page-title { width: 100%; }
 .page-title-row {
   width: 100%;
@@ -782,3 +782,87 @@ html, body { overflow-x: hidden; }
   gap: var(--space-2);
 }
 .share-members .member-row:last-child { border-bottom: none; }
+
+/* ============================================================
+   Settings: reminder settings (wireframe 07)
+   ============================================================ */
+
+.settings-form { display: flex; flex-direction: column; gap: var(--space-5); margin-bottom: var(--space-7); }
+.rule { border: none; display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.rule legend { font-size: 17px; line-height: 22px; font-weight: 700; margin-bottom: var(--space-2); }
+.rule-row { display: flex; align-items: center; gap: var(--space-3); }
+.rule-row input {
+  min-height: 48px;
+  font: inherit;
+  font-size: 17px;
+  color: var(--charcoal);
+  background: var(--card);
+  border: 2px solid var(--charcoal);
+  border-radius: var(--radius-md);
+}
+.rule-row input { width: 64px; flex-shrink: 0; text-align: center; }
+
+/* days/weeks dropdown (UnitSelect) */
+.unit-select { position: relative; flex-shrink: 0; }
+.unit-button {
+  width: 110px;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--space-3);
+  font: inherit;
+  font-size: 17px;
+  color: var(--charcoal);
+  background: var(--card);
+  border: 2px solid var(--charcoal);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+.unit-button[aria-expanded="true"] { box-shadow: var(--focus-ring); }
+.unit-arrow { font-size: 13px; }
+.unit-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 50;
+  width: 140px;
+  list-style: none;
+  padding: var(--space-1) 0;
+  background: var(--card);
+  border: 2px solid var(--charcoal);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-hover);
+}
+.unit-menu:focus-visible { outline: none; }
+.unit-option {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-3);
+  font-size: 17px;
+  cursor: pointer;
+}
+.unit-option--active { background: var(--periwinkle-tint); }
+.unit-option[aria-selected="true"] { font-weight: 700; }
+.unit-check { width: 16px; }
+.rule-row input[aria-invalid="true"] { border-color: var(--red); }
+.rule-text { flex: 1; min-width: 0; font-size: 14px; line-height: 18px; color: var(--muted); }
+.rule .form-error { margin-top: 0; }
+.settings-note {
+  background: var(--periwinkle-tint);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+  font-size: 14px;
+  line-height: 20px;
+}
+.settings-save { width: 100%; min-height: 52px; }
+.saved-msg {
+  color: var(--green);
+  background: var(--green-tint);
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-3);
+  font-size: 14px;
+  font-weight: 600;
+}

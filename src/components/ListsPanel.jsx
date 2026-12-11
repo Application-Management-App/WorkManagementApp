@@ -29,7 +29,7 @@ function ListRow({ name, meta, onOpenRow, children }) {
 /**
  * "My lists" screen (wireframe 04): + New list, all lists with their counts,
  * who each list is shared with (initials), and "Shared with me".
- * Sharing itself happens on the list page ("Share list"), after the usability test.
+ * Sharing a list happens on the list page itself ("Share list").
  * The page title and back button live in the header band (DashboardPage).
  *
  * @param {Object} props
