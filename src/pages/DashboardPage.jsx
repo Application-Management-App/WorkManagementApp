@@ -58,7 +58,7 @@ export default function DashboardPage({ user, onLogout }) {
   const [sharedList, setSharedList] = useState(null);
   const [sharedApps, setSharedApps] = useState([]);
 
-  const [showOverlay, setShowOverlay] = useState(false)
+  const [showOverlay, setShowOverlay] = useState(false);
 
   /**
    * Work out the reminders (deadlines and follow-ups that are due) for the
@@ -572,15 +572,13 @@ export default function DashboardPage({ user, onLogout }) {
     setMobileDetailOpen(false);
   }
 
-  function handleShowOverlay() {
-    setShowOverlay(true)
+  function handleToggleShowOverlay(e, show) {
+    e.stopPropagation();
+    setShowOverlay(show);
   }
 
-  function handleOverlayCancel() {
-    setShowOverlay(false);
-  }
-
-  function handleOverlayConfirmation() {
+  function handleOverlayConfirmation(e, show) {
+    handleToggleShowOverlay(e, show);
     handleDeleteApplication(editingApp?.id);
   }
 
@@ -621,7 +619,7 @@ export default function DashboardPage({ user, onLogout }) {
         lists={lists}
         initialData={editingApp}
         backLabel={title}
-        onDelete={() => handleShowOverlay()}
+        onDelete={(e) => handleToggleShowOverlay(e, true)}
         onSubmit={handleEditSubmit}
         onCancel={handleEditCancel}
         onBack={handleMobileBack}
@@ -654,24 +652,29 @@ export default function DashboardPage({ user, onLogout }) {
     );
   }
 
+  let overlayPanel;
+  if (showOverlay){
+    overlayPanel = <ConfirmationOverlay
+      isShown={showOverlay}
+      title={`Delete ${lists.name}`}
+      message='Deleting the list does not delete the applications inside it. They get relocated to "Unsorted"'
+      cancelText="Cancel"
+      confirmText="Delete"
+      onCancel={(e) => handleToggleShowOverlay(e, false)}
+      onConfirm={(e) => handleOverlayConfirmation(e, false)}
+    />
+  };
+
   // Which screen the left side shows, and its title in the header band
   const mainView = showSettings ? "settings" : showLists ? "lists" : "apps";
   const pageTitle = showSettings ? "Settings" : showLists ? "My lists" : title;
 
   return (
     <div className={`page-layout${mobileDetailOpen ? " mobile-detail-open" : ""}`}>
-      {showOverlay && (
-        <ConfirmationOverlay
-          isShown={showOverlay}
-          title={`Delete ${lists.name}`}
-          message='Deleting the list does not delete the applications inside it. They get relocated to "Unsorted"'
-          cancelText="Cancel"
-          confirmText="Delete"
-          onCancel={handleOverlayCancel()}
-          onConfirm={handleOverlayConfirmation()}
-        />
-      )
-      }
+      <div>
+        {overlayPanel}
+      </div>
+
       <header className="header-band">
         <nav className="top-bar">
           {showLists || showSettings ? (
