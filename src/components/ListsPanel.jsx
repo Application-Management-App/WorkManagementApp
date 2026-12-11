@@ -1,12 +1,11 @@
 import { useState } from "react";
-import ShareBox from "./ShareBox.jsx";
 
 /** "1 application" / "3 applications" */
 const countText = (n) => `${n} application${n === 1 ? "" : "s"}`;
 
 /**
  * One row on the lists screen: name and a meta line open the list;
- * extra controls (initials, Share) can sit before the ›.
+ * extra controls (the initials) can sit before the ›.
  *
  * @param {Object} props
  * @param {string} props.name - List name
@@ -29,7 +28,8 @@ function ListRow({ name, meta, onOpenRow, children }) {
 
 /**
  * "My lists" screen (wireframe 04): + New list, all lists with their counts,
- * who each list is shared with, "Share" in the row, and "Shared with me".
+ * who each list is shared with (initials), and "Shared with me".
+ * Sharing a list happens on the list page itself ("Share list").
  * The page title and back button live in the header band (DashboardPage).
  *
  * @param {Object} props
@@ -39,14 +39,11 @@ function ListRow({ name, meta, onOpenRow, children }) {
  * @param {Function} props.onCreate - Called with the name of a new list
  * @param {Array<Object>} props.sharedLists - Lists others shared with me ({id, name, ownerName})
  * @param {Function} props.onOpenShared - Called with a shared list to view it
- * @param {Function} [props.onSharingChanged] - Called after sharing or stopping, to reload lists
  */
-export default function ListsPanel({ lists, applications, onOpen, onCreate, sharedLists = [], onOpenShared, onSharingChanged }) {
+export default function ListsPanel({ lists, applications, onOpen, onCreate, sharedLists = [], onOpenShared }) {
   const [showNew, setShowNew] = useState(false);
   const [newName, setNewName] = useState("");
   const [error, setError] = useState("");
-  // Which list's sharing settings are open (only one at a time)
-  const [shareOpenId, setShareOpenId] = useState(null);
 
   const countIn = (listId) => applications.filter((a) => a.listId === listId).length;
 
@@ -106,30 +103,23 @@ export default function ListsPanel({ lists, applications, onOpen, onCreate, shar
       <ListRow name="All applications" meta={countText(applications.length)} onOpenRow={() => onOpen(null)} />
       <ListRow name="Unsorted" meta={countText(countIn(null))} onOpenRow={() => onOpen("unsorted")} />
       {lists.map((list) => (
-        <div key={list.id}>
-          <ListRow name={list.name} meta={countText(countIn(list.id))} onOpenRow={() => onOpen(list.id)}>
-            {list.memberNames?.length > 0 && (
-              <span className="avatars" title={`Shared with ${list.memberNames.join(", ")}`}>
-                {list.memberNames.map((name) => (
-                  <span key={name} className="avatar" aria-hidden="true">
-                    {name.charAt(0).toUpperCase()}
-                  </span>
-                ))}
-                <span className="visually-hidden">Shared with {list.memberNames.join(", ")}</span>
-              </span>
-            )}
-            <button
-              className="ghost-btn list-share"
-              aria-expanded={shareOpenId === list.id}
-              onClick={() => setShareOpenId(shareOpenId === list.id ? null : list.id)}
-            >
-              {shareOpenId === list.id ? "Done" : "Share"}
-            </button>
-          </ListRow>
-          {shareOpenId === list.id && (
-            <ShareBox list={list} onChange={onSharingChanged} />
+        <ListRow
+          key={list.id}
+          name={list.name}
+          meta={countText(countIn(list.id))}
+          onOpenRow={() => onOpen(list.id)}
+        >
+          {list.memberNames?.length > 0 && (
+            <span className="avatars" title={`Shared with ${list.memberNames.join(", ")}`}>
+              {list.memberNames.map((name) => (
+                <span key={name} className="avatar" aria-hidden="true">
+                  {name.charAt(0).toUpperCase()}
+                </span>
+              ))}
+              <span className="visually-hidden">Shared with {list.memberNames.join(", ")}</span>
+            </span>
           )}
-        </div>
+        </ListRow>
       ))}
 
       <h2 className="section-title">Shared with me</h2>

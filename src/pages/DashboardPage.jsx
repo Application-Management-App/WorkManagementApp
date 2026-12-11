@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   getApplications,
   getApplicationsInList,
@@ -22,12 +22,14 @@ import DetailPanel from "../components/DetailPanel.jsx";
 import AddApplicationForm from "../components/AddApplicationForm.jsx";
 import ListsPanel from "../components/ListsPanel.jsx";
 import SettingsPanel from "../components/SettingsPanel.jsx";
+import ShareBox from "../components/ShareBox.jsx";
 import underline from "../assets/underline.svg";
-import { buildReminders } from "../utilities/reminders.js";
+import { buildReminders, DEFAULT_REMINDER_SETTINGS } from "../utilities/reminders.js";
 import { getComments, addComment, deleteComment } from "../services/commentService.js";
 import { getMyLists, createList, getSharedWithMe, deleteList, updateList } from "../services/listService.js";
 import { migrateCompanyNameData, migrateContactPersonData } from "../services/migrateData.js";
 import ConfirmationOverlay from "../components/ConfirmationOverlay.jsx";
+import { getReminderSettings, saveReminderSettings } from "../services/settingsService.js";
 
 /**
  * Main dashboard page — the single top-level page component.
@@ -41,6 +43,8 @@ import ConfirmationOverlay from "../components/ConfirmationOverlay.jsx";
 export default function DashboardPage({ user, onLogout }) {
   const [applications, setApplications] = useState([]);
   const [reminders, setReminders] = useState([]);
+  // The user's reminder settings (Settings screen); null until loaded
+  const [reminderSettings, setReminderSettings] = useState(null);
   const [selectedApp, setSelectedApp] = useState(null);
   const [selectedTasks, setSelectedTasks] = useState([]);
   const [comments, setComments] = useState([]);
@@ -58,6 +62,10 @@ export default function DashboardPage({ user, onLogout }) {
   // A list someone shared with me that is open right now (view only), or null
   const [sharedList, setSharedList] = useState(null);
   const [sharedApps, setSharedApps] = useState([]);
+  // Is the share pop-up open on the list page?
+  const [showShare, setShowShare] = useState(false);
+  // The "Share list" button, so focus can go back to it when the pop-up closes
+  const shareButtonRef = useRef(null);
 
   // Confirmation overlay
   const [showOverlay, setShowOverlay] = useState(false);
@@ -70,10 +78,25 @@ export default function DashboardPage({ user, onLogout }) {
    * header band. The rules live in utilities/reminders.js.
    *
    * @param {Array<Object>} apps - List of application objects
+   * @param {Object|null} [settings] - Reminder settings to use; by default the
+   *   current ones (null before they are loaded means the defaults)
    */
-  async function refreshReminders(apps) {
+  async function refreshReminders(apps, settings = reminderSettings) {
     const sentDates = await getSentDates(apps.map((app) => app.id));
-    setReminders(buildReminders(apps, sentDates, new Date()));
+    setReminders(buildReminders(apps, sentDates, new Date(), settings ?? undefined));
+  }
+
+  /**
+   * Save new reminder settings and recalculate the reminders straight away
+   * ("Saving recalculates all existing reminders"). Errors are passed on,
+   * so SettingsPanel can show them.
+   *
+   * @param {Object} settings - {deadline, followUpAfterDeadline, followUpAfterSent}
+   */
+  async function handleSaveSettings(settings) {
+    await saveReminderSettings(settings);
+    setReminderSettings(settings);
+    await refreshReminders(applications, settings);
   }
 
   /**
@@ -135,8 +158,16 @@ export default function DashboardPage({ user, onLogout }) {
 
         setLists(await getMyLists());
         setSharedLists(await getSharedWithMe());
-        console.log(apps);
-        await refreshReminders(apps);
+        // Load the settings first: the reminders depend on them.
+        // If that fails, the reminders still work with the defaults.
+        let settings = null;
+        try {
+          settings = await getReminderSettings();
+          setReminderSettings(settings);
+        } catch (err) {
+          handleError(err, "Failed to load reminder settings:");
+        }
+        await refreshReminders(apps, settings);
         
       } catch (err) {
         handleError(err, "Failed to load dashboard data:");
@@ -201,6 +232,7 @@ export default function DashboardPage({ user, onLogout }) {
    * @param {{id: string, name: string, ownerName: string}} list
    */
   async function handleOpenShared(list) {
+    setShowShare(false);
     try {
       const apps = await getApplicationsInList(list.id);
       setSharedList(list);
@@ -224,6 +256,7 @@ export default function DashboardPage({ user, onLogout }) {
 
   /** From inside a list (own or shared), go back to the "My lists" screen */
   function handleBackToLists() {
+    setShowShare(false);
     if (sharedList) handleLeaveShared();
     setActiveListId(null);
     setShowSettings(false);
@@ -232,6 +265,7 @@ export default function DashboardPage({ user, onLogout }) {
 
   /** Back to the start screen with all my applications */
   function handleShowAll() {
+    setShowShare(false);
     if (sharedList) handleLeaveShared();
     setActiveListId(null);
     setShowLists(false);
@@ -578,6 +612,17 @@ export default function DashboardPage({ user, onLogout }) {
     setLists(await getMyLists());
   }
 
+  /** Close the share pop-up and put focus back on the "Share list" button */
+  function handleCloseShare() {
+    setShowShare(false);
+    shareButtonRef.current?.focus();
+  }
+
+  /** After sharing or stopping, reload my lists so "Shared with" is up to date */
+  async function handleSharingChanged() {
+    setLists(await getMyLists());
+  }
+
   /**
    * Show one list on the start screen (or all, or Unsorted)
    * and close the "My lists" screen.
@@ -585,6 +630,7 @@ export default function DashboardPage({ user, onLogout }) {
    * @param {string|null} listId - List id, "unsorted", or null for all
    */
   function handleOpenList(listId) {
+    setShowShare(false);
     setActiveListId(listId);
     setShowLists(false);
   }
@@ -618,6 +664,13 @@ export default function DashboardPage({ user, onLogout }) {
         : lists.find((list) => list.id === activeListId)?.name ?? "List";
 
   const canListBeDeleted = !sharedList && activeListId !== null && activeListId !== "unsorted";
+  
+  // The own list that is open (not All, not Unsorted, not shared with me):
+  // only then the title row gets "Share list" and the "Shared with" line
+  const activeList =
+    !sharedList && activeListId && activeListId !== "unsorted"
+      ? lists.find((list) => list.id === activeListId) ?? null
+      : null;
 
   // Decide what to show in the right panel based on current mode
   let rightPanel;
@@ -723,26 +776,43 @@ export default function DashboardPage({ user, onLogout }) {
           )}
         </nav>
         {!editList ? (
-          <div className="page-title">
-            <h1>
-              <span className="title-text-row">
-                {pageTitle}
-                {canListBeDeleted && (
-                  <button className="ghost-btn" onClick={() => {
-                    setNewListName(pageTitle);    // This makes the rename input text field start with the list name as its value
-                    setEditList(true)
-                  }}>
-                    Edit ›
-                  </button>
-                )}
-              </span>
-              {/* Pencil underline: decoration only, hidden from screen readers */}
-              <img src={underline} alt="" aria-hidden="true" className="title-underline" />
-            </h1>
+          <>
+            <div className="page-title">
+              <h1>
+                <span className="title-text-row">
+                  {pageTitle}
+                  {canListBeDeleted && (
+                    <button className="ghost-btn" onClick={() => {
+                      setNewListName(pageTitle);    // This makes the rename input text field start with the list name as its value
+                      setEditList(true)
+                    }}>
+                      Edit ›
+                    </button>
+                  )}
+                </span>
+                {/* Pencil underline: decoration only, hidden from screen readers */}
+                <img src={underline} alt="" aria-hidden="true" className="title-underline" />
+              </h1>
+              {mainView === "apps" && activeList && (
+                <button
+                  ref={shareButtonRef}
+                  className="btn btn-secondary"
+                  aria-haspopup="dialog"
+                  aria-expanded={showShare}
+                  onClick={() => setShowShare(true)}
+                >
+                  Share list
+                </button>
+              )}
+            </div>
             {mainView === "apps" && sharedList && (
               <p className="text-meta">Shared by {sharedList.ownerName}</p>
             )}
-          </div>
+            {/* Only shown when the list is shared */}
+            {mainView === "apps" && activeList?.memberNames?.length > 0 && (
+              <p className="text-meta">Shared with {activeList.memberNames.join(", ")}</p>
+            )}
+          </>
         ) : (
           <form className="new-list-form" onSubmit={handleEditList}>
             <div className="form-field">
@@ -798,7 +868,15 @@ export default function DashboardPage({ user, onLogout }) {
       </header>
       <div className="dashboard-container">
         {mainView === "settings" ? (
-          <SettingsPanel username={user.username} onLogout={onLogout} />
+          <SettingsPanel
+            // Until the saved settings have loaded the form shows the defaults;
+            // the key gives it a fresh start once they arrive
+            key={reminderSettings ? "loaded" : "defaults"}
+            username={user.username}
+            onLogout={onLogout}
+            settings={reminderSettings ?? DEFAULT_REMINDER_SETTINGS}
+            onSave={handleSaveSettings}
+          />
         ) : mainView === "lists" ? (
           <ListsPanel
             lists={lists}
@@ -807,7 +885,6 @@ export default function DashboardPage({ user, onLogout }) {
             onCreate={handleCreateList}
             sharedLists={sharedLists}
             onOpenShared={handleOpenShared}
-            onSharingChanged={async () => setLists(await getMyLists())}
           />
         ) : (
         <main className="dashboard">
@@ -838,6 +915,11 @@ export default function DashboardPage({ user, onLogout }) {
             not to My lists or Settings */}
         {mainView === "apps" && rightPanel}
       </div>
+
+      {/* Share pop-up over the list page (wireframes 05f, 05f2) */}
+      {mainView === "apps" && activeList && showShare && (
+        <ShareBox list={activeList} onChange={handleSharingChanged} onClose={handleCloseShare} />
+      )}
     </div>
   );
 }
