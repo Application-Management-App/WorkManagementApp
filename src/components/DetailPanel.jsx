@@ -164,13 +164,9 @@ export default function DetailPanel({
         </div>
       </div>
 
-
-
-
-
       {application.deadline && (
         <>
-          /** Place reminder here */
+          {/** Place reminder here */}
         </>
       )}
       

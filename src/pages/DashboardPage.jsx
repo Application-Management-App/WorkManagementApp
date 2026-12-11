@@ -27,6 +27,7 @@ import { buildReminders } from "../utilities/reminders.js";
 import { getComments, addComment, deleteComment } from "../services/commentService.js";
 import { getMyLists, createList, getSharedWithMe } from "../services/listService.js";
 import { migrateCompanyNameData, migrateContactPersonData } from "../services/migrateData.js";
+import ConfirmationOverlay from "../components/ConfirmationOverlay.jsx";
 
 /**
  * Main dashboard page — the single top-level page component.
@@ -56,6 +57,8 @@ export default function DashboardPage({ user, onLogout }) {
   // A list someone shared with me that is open right now (view only), or null
   const [sharedList, setSharedList] = useState(null);
   const [sharedApps, setSharedApps] = useState([]);
+
+  const [showOverlay, setShowOverlay] = useState(false)
 
   /**
    * Work out the reminders (deadlines and follow-ups that are due) for the
@@ -121,15 +124,15 @@ export default function DashboardPage({ user, onLogout }) {
         //await migrateCompanyNameData();         // Was used to migrate into the new Company ContactPerson structure structure
         //await migrateContactPersonData();
         const apps = await getApplications();
+        if (apps.length > 0) await refreshSelectedTasks(apps[0].id);
         setApplications(apps);
+        if (apps.length > 0) setSelectedApp(apps[0] ?? null);
+
         setLists(await getMyLists());
         setSharedLists(await getSharedWithMe());
         console.log(apps);
         await refreshReminders(apps);
-        if (apps.length > 0) {
-          setSelectedApp(apps[0]);
-          await refreshSelectedTasks(apps[0].id);
-        }
+        
       } catch (err) {
         handleError(err, "Failed to load dashboard data:");
       }
@@ -139,6 +142,10 @@ export default function DashboardPage({ user, onLogout }) {
     // which does not change while this dashboard is shown.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  
+  useEffect(() => {
+    setSelectedApp(visibleApps[0] ?? null);
+  }, [activeListId])
 
   /**
    * Load everything again from the server, so changes another user made
@@ -440,7 +447,7 @@ export default function DashboardPage({ user, onLogout }) {
    * @param {string} applicationId - Parse object ID to delete
    */
   async function handleDeleteApplication(applicationId) {
-    if (!window.confirm("Are you sure you want to delete this application?")) return;
+    //if (!window.confirm("Are you sure you want to delete this application?")) return;
     try {
       await deleteApplication(applicationId);
       setEditingApp(null);
@@ -465,7 +472,11 @@ export default function DashboardPage({ user, onLogout }) {
   /**
    * Delete a whole list and moving its contents to unsorted
    * 
+   * @param {string} listId
    */
+  async function handleDeleteList(listId) {
+
+  }
 
   /**
    * Delete a single task and refresh the task list and reminders.
@@ -561,6 +572,19 @@ export default function DashboardPage({ user, onLogout }) {
     setMobileDetailOpen(false);
   }
 
+  function handleShowOverlay() {
+    setShowOverlay(true)
+  }
+
+  function handleOverlayCancel() {
+    setShowOverlay(false);
+  }
+
+  function handleOverlayConfirmation() {
+    handleDeleteApplication(editingApp?.id);
+  }
+
+
   // Applications shown on the start screen, depending on the opened list
   const visibleApps = sharedList
     ? sharedApps
@@ -597,13 +621,13 @@ export default function DashboardPage({ user, onLogout }) {
         lists={lists}
         initialData={editingApp}
         backLabel={title}
-        onDelete={() => handleDeleteApplication(editingApp.id)}
+        onDelete={() => handleShowOverlay()}
         onSubmit={handleEditSubmit}
         onCancel={handleEditCancel}
         onBack={handleMobileBack}
       />
     );
-  } else {
+  } else if (selectedApp && visibleApps.length > 0) {
     rightPanel = (
       <DetailPanel
         application={selectedApp}
@@ -636,6 +660,18 @@ export default function DashboardPage({ user, onLogout }) {
 
   return (
     <div className={`page-layout${mobileDetailOpen ? " mobile-detail-open" : ""}`}>
+      {showOverlay && (
+        <ConfirmationOverlay
+          isShown={showOverlay}
+          title={`Delete ${lists.name}`}
+          message='Deleting the list does not delete the applications inside it. They get relocated to "Unsorted"'
+          cancelText="Cancel"
+          confirmText="Delete"
+          onCancel={handleOverlayCancel()}
+          onConfirm={handleOverlayConfirmation()}
+        />
+      )
+      }
       <header className="header-band">
         <nav className="top-bar">
           {showLists || showSettings ? (
@@ -710,14 +746,18 @@ export default function DashboardPage({ user, onLogout }) {
               </button>
             )}
           </div>
-          {visibleApps.map((app) => (
-            <ApplicationCard
-              key={app.id}
-              application={app}
-              isSelected={selectedApp?.id === app.id}
-              onSelect={handleSelectApp}
-            />
-          ))}
+          {visibleApps.length > 0 ? (
+            visibleApps.map((app) => (
+              <ApplicationCard
+                key={app.id}
+                application={app}
+                isSelected={selectedApp?.id === app.id}
+                onSelect={handleSelectApp}
+              />
+            ))
+          ) : (
+            <p className="detail-muted detail-empty">This list is empty. Press "+ Add" to create an application</p>
+          )}
         </main>
         )}
         {/* The detail view belongs to the application screens only,

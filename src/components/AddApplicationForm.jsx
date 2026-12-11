@@ -165,7 +165,7 @@ export default function AddApplicationForm({ initialData, onSubmit, onCancel, on
             value={companyName}
             onChange={(e) => { setCompanyName(e.target.value); if (!companyNameFieldFocused) setCompanyNameFieldFocused(true)}}
             onFocus={() => { setCompanyNameFieldFocused(
-                              filteredCompanies.length > 1 ? true : filteredCompanies[0].companyName !== companyName
+                              filteredCompanies.length > 1 ? true : filteredCompanies[0]?.companyName !== companyName
                             );}}
             onBlur={() => setTimeout(() => setCompanyNameFieldFocused(false), 100)}
             placeholder="e.g. Google"
@@ -263,7 +263,7 @@ export default function AddApplicationForm({ initialData, onSubmit, onCancel, on
             value={contactName}
             onChange={(e) => { setContactName(e.target.value); if (!contactNameFieldFocused) setContactNameFieldFocused(true)}}
             onFocus={() => {setContactNameFieldFocused(
-                            filteredContacts.length > 1 ? true : filteredContacts[0].contactName !== contactName
+                            filteredContacts.length > 1 ? true : filteredContacts[0]?.contactName !== contactName
                           );}}
             onBlur={() => setTimeout(() => setContactNameFieldFocused(false), 100)}
             placeholder="e.g. Jan"

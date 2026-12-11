@@ -23,6 +23,7 @@
   --green-tint: #DDF0E3;
   --red: #B42335;
   --red-tint: #F8DEDE;
+  --dark-overlay: rgba(0, 0, 0, 0.6);
 
   /* Spacing scale (4px base) */
   --space-1: 4px;  --space-2: 8px;   --space-3: 12px;
@@ -52,6 +53,7 @@ h2, .text-h2 { font-size: 20px; line-height: 26px; font-weight: 800; font-stretc
 h3, .text-h3 { font-size: 17px; line-height: 22px; font-weight: 700; }
 .text-label  { font-size: 14px; line-height: 20px; font-weight: 600; }
 .text-meta   { font-size: 13px; line-height: 18px; font-weight: 400; }
+.text-overlay-title { font-size: 20px; line-height: 26px; font-weight: 800; }
 
 /* ============================================================
    Reset & base styles
@@ -69,6 +71,47 @@ body {
 
 /* Keyboard focus is always visible; mouse clicks do not show the ring */
 :focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+/* ============================================================
+   Overlay panel — pop-up panel that request user confirmation
+   ============================================================ */
+
+.overlay-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background-color: var(--dark-overlay);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: var(--space-4);
+}
+.overlay-panel {
+  background-color: var(--card);
+  width: 100%;
+  max-width: 380px;
+  min-height: 200px;
+  border-radius: var(--radius-lg);
+  border: 2px solid var(--muted);
+  padding: var(--space-5);
+  padding-top: var(--space-6);
+  box-shadow: 0px 2px 4px var(--dark-overlay);
+  display: flex;
+  flex-direction: column;
+}
+
+/* The area with buttons you can click on */
+.overlay-options {
+  margin-top: auto;
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  padding-top: var(--space-6);
+}
+.overlay-options .btn {
+  border-radius: var(--radius-md);
+  flex: 1;
+}
 
 /* ============================================================
    Page layout — outer wrapper and sticky header band
