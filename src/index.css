@@ -873,3 +873,23 @@ html, body { overflow-x: hidden; }
 
 /* Feedback: the "Write feedback" field uses the full width */
 .comment-form .form-field { width: 100%; }
+
+/* ============================================================
+   Changing the sent date (FR3.7)
+   ============================================================ */
+
+/* "Change ›" next to the sent date */
+.step-change { font-size: 13px; line-height: 18px; text-decoration: underline; padding: 0; min-height: 0; }
+
+/* Changing the sent date: box under "Application sent" */
+.sent-date-box {
+  list-style: none;
+  background: var(--periwinkle-tint);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+  margin: var(--space-2) 0;
+}
+.sent-date-box form { display: flex; flex-direction: column; gap: var(--space-2); }
+.sent-date-row { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.sent-date-row input { flex: 1 1 150px; }
+.sent-date-hint { font-size: 13px; line-height: 18px; color: var(--muted); }

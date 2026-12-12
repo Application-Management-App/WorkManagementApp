@@ -12,6 +12,7 @@ import {
   updateTaskNumber,
   getTasksByApplication,
   getSentDates,
+  setCompletedDate,
   createTask,
   toggleTaskComplete,
   deleteTask,
@@ -342,6 +343,19 @@ export default function DashboardPage({ user, onLogout }) {
   }
 
   /**
+   * Change the date the selected application was sent (FR3.7), then
+   * reload its steps and the reminders, which depend on that date.
+   *
+   * @param {string} taskId - The "Application sent" step
+   * @param {Date} date - The new sent date
+   */
+  async function handleChangeSentDate(taskId, date) {
+    await setCompletedDate(taskId, date);
+    await refreshSelectedTasks(selectedApp.id);
+    await refreshReminders(applications);
+  }
+
+  /**
    * Add a new custom step to the selected application.
    * While "Application sent" is open, new steps go above it,
    * so it stays at the bottom. Once it is ticked, new steps go below it.
@@ -649,6 +663,7 @@ export default function DashboardPage({ user, onLogout }) {
         currentUserId={user.id}
         ownerName={sharedList ? sharedList.ownerName : null}
         showFeedback={feedbackShown}
+        onChangeSentDate={handleChangeSentDate}
         isOwner={sharedList === null}
         backLabel={title}
       />

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { Fragment, useState, useEffect } from "react";
 import tick from "../assets/tick.svg";
 
 /** All possible application statuses for the status dropdown */
@@ -19,6 +19,18 @@ const formatDate = (d) =>
         year: "numeric",
       })
     : null;
+
+/**
+ * A date as the value of a date field ("2026-10-25"), in local time.
+ *
+ * @param {Date} d
+ * @returns {string}
+ */
+const toDateInput = (d) => {
+  const date = new Date(d);
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+};
 
 /**
  * Right-side panel showing full details of the selected application.
@@ -48,6 +60,7 @@ const formatDate = (d) =>
  * @param {string} [props.backLabel] - Where the mobile back button leads (list name)
  * @param {Array<Object>} [props.lists] - The user's lists, for the list dropdown
  * @param {Function} [props.onListChange] - Move the application (appId, listId or null)
+ * @param {Function} [props.onChangeSentDate] - Change the sent date (taskId, date)
  */
 export default function DetailPanel({
   application,
@@ -69,9 +82,15 @@ export default function DetailPanel({
   backLabel = "All applications",
   lists = [],
   onListChange,
+  onChangeSentDate,
 }) {
   const [newStepTitle, setNewStepTitle] = useState("");
   const [newComment, setNewComment] = useState("");
+  // Changing the sent date (FR3.7): which application the box is open for,
+  // its value and error. Opening another application closes the box.
+  const [sentDateFor, setSentDateFor] = useState(null);
+  const [sentDateValue, setSentDateValue] = useState("");
+  const [sentDateError, setSentDateError] = useState("");
   // The comment waiting for "Delete this feedback?" to be confirmed
   const [commentToDelete, setCommentToDelete] = useState(null);
 
@@ -84,6 +103,39 @@ export default function DetailPanel({
     document.addEventListener("keydown", closeOnEscape);
     return () => document.removeEventListener("keydown", closeOnEscape);
   }, [commentToDelete]);
+
+  const editingSentDate = application != null && sentDateFor === application.id;
+  const sentStep = tasks.find((t) => t.taskType === "submit");
+  const sentDate = sentStep?.completedAt ?? null;
+
+  /** Open the box to change the sent date, filled in with the current one */
+  function openSentDate() {
+    setSentDateValue(toDateInput(sentDate));
+    setSentDateError("");
+    setSentDateFor(application.id);
+  }
+
+  /** Check the new sent date, then save it */
+  async function handleSaveSentDate(e) {
+    e.preventDefault();
+    if (sentDateValue === "") {
+      setSentDateError("Choose a date.");
+      return;
+    }
+    const [year, month, day] = sentDateValue.split("-").map(Number);
+    // Midday, so the date stays the same in every time zone
+    const date = new Date(year, month - 1, day, 12);
+    if (date > new Date()) {
+      setSentDateError("The date can't be in the future.");
+      return;
+    }
+    try {
+      await onChangeSentDate(sentStep.id, date);
+      setSentDateFor(null);
+    } catch (err) {
+      setSentDateError(err.message);
+    }
+  }
 
   /** Delete the comment after "Delete" in the question */
   async function handleConfirmDelete() {
@@ -213,36 +265,100 @@ export default function DetailPanel({
           const isSubmit = task.taskType === "submit";
           const done = Boolean(task.completedAt);
           return (
-            <li key={task.id} className="step-item">
-              {/* A real checkbox, so keyboard and screen readers work;
-                  it is hidden and drawn as a box with the pencil tick */}
-              <input
-                id={`step-${task.id}`}
-                type="checkbox"
-                className="visually-hidden step-input"
-                checked={done}
-                onChange={() => onToggleTask(task.id)}
-                disabled={readOnly}
-              />
-              <label htmlFor={`step-${task.id}`} className="step-label">
-                <span className={`step-box${done ? " step-box--done" : ""}`} aria-hidden="true">
-                  {done && <img src={tick} alt="" className="step-tick" />}
+            <Fragment key={task.id}>
+              <li className="step-item">
+                {/* A real checkbox, so keyboard and screen readers work;
+                    it is hidden and drawn as a box with the pencil tick */}
+                <input
+                  id={`step-${task.id}`}
+                  type="checkbox"
+                  className="visually-hidden step-input"
+                  checked={done}
+                  onChange={() => onToggleTask(task.id)}
+                  disabled={readOnly}
+                />
+                <label htmlFor={`step-${task.id}`} className="step-label">
+                  <span className={`step-box${done ? " step-box--done" : ""}`} aria-hidden="true">
+                    {done && <img src={tick} alt="" className="step-tick" />}
+                  </span>
+                  <span className="step-text">{task.title}</span>
+                </label>
+                <span className="step-meta">
+                  {isSubmit && done ? (
+                    <>
+                      Sent {formatDate(task.completedAt)}
+                      {!readOnly && !editingSentDate && (
+                        <>
+                          {" · "}
+                          <button
+                            className="ghost-btn step-change"
+                            onClick={openSentDate}
+                            aria-label="Change the date the application was sent"
+                          >
+                            Change ›
+                          </button>
+                        </>
+                      )}
+                    </>
+                  ) : done ? (
+                    `done ${formatDate(task.completedAt)}`
+                  ) : isSubmit ? (
+                    "always here"
+                  ) : (
+                    ""
+                  )}
                 </span>
-                <span className="step-text">{task.title}</span>
-              </label>
-              <span className="step-meta">
-                {done ? `done ${formatDate(task.completedAt)}` : isSubmit ? "always here" : ""}
-              </span>
-              {!isSubmit && !readOnly && (
-                <button
-                  className="ghost-btn ghost-btn--delete"
-                  onClick={() => onDeleteTask(task.id)}
-                  aria-label={`Delete step ${task.title}`}
-                >
-                  ×
-                </button>
+                {!isSubmit && !readOnly && (
+                  <button
+                    className="ghost-btn ghost-btn--delete"
+                    onClick={() => onDeleteTask(task.id)}
+                    aria-label={`Delete step ${task.title}`}
+                  >
+                    ×
+                  </button>
+                )}
+              </li>
+              {isSubmit && done && editingSentDate && (
+                <li className="sent-date-box">
+                  <form onSubmit={handleSaveSentDate} noValidate>
+                    <div className="form-field">
+                      <label htmlFor="sentDate">Sent on</label>
+                      <div className="sent-date-row">
+                        <input
+                          id="sentDate"
+                          type="date"
+                          value={sentDateValue}
+                          max={toDateInput(new Date())}
+                          onChange={(e) => {
+                            setSentDateValue(e.target.value);
+                            setSentDateError("");
+                          }}
+                          aria-invalid={sentDateError ? "true" : "false"}
+                          aria-describedby="sentDateHint"
+                          autoFocus
+                        />
+                        <button type="button" className="btn btn-secondary" onClick={() => setSentDateFor(null)}>
+                          Cancel
+                        </button>
+                        <button type="submit" className="btn btn-primary">
+                          Save
+                        </button>
+                      </div>
+                    </div>
+                    {sentDateError && (
+                      <p className="form-error" role="alert">
+                        {sentDateError}
+                      </p>
+                    )}
+                    <p id="sentDateHint" className="sent-date-hint">
+                      {application.deadline
+                        ? "The follow-up reminder is calculated from the deadline. Change the date if you sent it on another day."
+                        : "The follow-up reminder is calculated from this date."}
+                    </p>
+                  </form>
+                </li>
               )}
-            </li>
+            </Fragment>
           );
         })}
       </ul>
