@@ -82,6 +82,7 @@ export default function ListsPanel({ lists, applications, onOpen, onCreate, shar
               id="newList"
               type="text"
               value={newName}
+              maxLength={60}
               onChange={(e) => setNewName(e.target.value)}
               placeholder="e.g. Design jobs"
               aria-invalid={error ? "true" : "false"}

@@ -386,16 +386,28 @@ body {
 .step-meta { color: var(--muted); font-size: 13px; line-height: 18px; white-space: nowrap; margin-left: auto; margin-top: 2px; transform: translateX(var(--space-2)); }
 .step-meta-always { color: var(--muted); font-size: 13px; line-height: 18px; white-space: nowrap; margin: 2px var(--space-4); }
 .step-item .ghost-btn--delete {justify-content: center; margin-top: -12px;}
+.step-item .add-step-input-container { margin-bottom: var(--space-3);}
+.step-item .add-step-input {margin-bottom: 0;}
 
 /* Inline form for adding a new step */
 .add-step-form {
   display: flex;
-  align-items: center;
-  gap: var(--space-2);
+  flex-direction: row;
+  gap: var(--space-3);
   margin-top: var(--space-2);
 }
 
-.add-step-input { flex: 1; }
+.add-step-btn-container {
+  height: 44px;
+  display:inline-flex;
+  gap: var(--space-4);  
+  margin-right: var(--space-4);
+}
+
+.add-step-input-container {
+  display: flex; flex-direction: column; flex: 1; max-width: 300px;
+}
+.add-step-input { margin-bottom: var(--space-1); }
 
 /* Truncated job posting preview */
 .posting-text {
@@ -448,6 +460,25 @@ body {
   font-size: 16px;
   background: var(--card);
   color: var(--charcoal);
+}
+
+/* Shows the character limit and how many characters are remaining */
+.input-with-counter {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  width: 100%;
+}
+.input-with-counter input {
+  width: 100%;
+  padding-right: 70px;
+  box-sizing: border-box;
+}
+.char-counter {     
+  position: absolute;
+  pointer-events: none;
+  user-select: none;
+  right: 60px;
 }
 
 .form-field textarea,

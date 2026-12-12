@@ -33,6 +33,7 @@ const formatDate = (d) =>
  * @param {Array<Object>} props.tasks - Tasks belonging to the selected application
  * @param {Function} props.onToggleTask - Toggle task completion (taskId)
  * @param {Function} props.onAddTask - Add a new custom task (title)
+ * @param {Function} props.onEditTask - Changes to custom task
  * @param {Function} props.onDeleteTask - Delete a task (taskId)
  * @param {Function} props.onStatusChange - Change application status (appId, newStatus)
  * @param {Function} props.onEdit - Enter edit mode for this application
@@ -52,6 +53,7 @@ export default function DetailPanel({
   tasks = [],
   onToggleTask,
   onAddTask,
+  onEditTask,
   onDeleteTask,
   onStatusChange,
   onEdit,
@@ -67,19 +69,89 @@ export default function DetailPanel({
   onListChange,
 }) {
   const [newStepTitle, setNewStepTitle] = useState("");
-  const [newComment, setNewComment] = useState("");
   const [showAddStep, setShowAddStep] = useState(false);
+  const [editingStepID, setEditingStepID] = useState("");
+
+  const [newComment, setNewComment] = useState("");
   const [postingOpen, setPostingOpen] = useState(false);
-  const [editingStep, setEditingStep] = useState(false);
+
+  const [taskError, setTaskError] = useState("");
 
   if (!application) return null;
 
+  /**
+   * 
+   * @param {string} trimmed 
+   * @param {string} previousStepName 
+   * @returns {boolean}
+   */
+  function doesStepExist(trimmed, previousStepName = "") {
+    return tasks.some((t) => {
+      t.title?.trim().toLowerCase() === trimmed || 
+      trimmed === "application sent" || 
+      previousStepName && (trimmed !== previousStepName)
+    })
+  }
+
   /** Validate and submit a new custom task, then reset the input */
-  function handleAddStep() {
-    if (newStepTitle.trim() === "") return;
-    onAddTask(newStepTitle.trim());
+  function handleAddStep(text) {
+    const trimmed = text.trim();
+
+    if (trimmed === "") {
+      setTaskError("Steps require a name");
+      return;
+    }
+    else if (doesStepExist(trimmed.toLowerCase())) {
+      setTaskError("That task already exists");
+      return;
+    }
+    setTaskError("");
+
+    onAddTask(trimmed);
     setNewStepTitle("");
     setShowAddStep(false);
+  }
+
+  /**
+   * Enter edit mode for the step
+   * Edit mode only allows you to change the name of the step
+   * @param {string} newText
+   * @param {string} id
+   * @param {boolean} canBeEdited
+   */
+  function handleEditStep(e, newText, id, canBeEdited = true) {
+    e.stopPropagation();
+
+    if (!canBeEdited) return;
+
+    setNewStepTitle(newText);
+    setEditingStepID(id);
+    setShowAddStep(false);
+    setTaskError(""); 
+  }
+
+  function handleCancelEditStep() {
+    setEditingStepID("");
+    setNewStepTitle("");
+    setTaskError("");
+  }
+
+  function handleSaveStepEdits(taskId) {
+    const trimmed = newStepTitle.trim();
+
+    if (trimmed === "") {
+      if (taskId) onDeleteTask(taskId);
+      return;
+    }
+    else if (doesStepExist(trimmed.toLowerCase(), tasks.find((t) => t.id === taskId)?.title ?? "")) {
+      setTaskError("That task already exists");
+      return;
+    }
+    setTaskError("");
+
+    onEditTask(taskId, trimmed);
+    setNewStepTitle("");
+    setEditingStepID("");
   }
 
   /** Post a comment, then empty the field */
@@ -261,19 +333,27 @@ export default function DetailPanel({
                 </span>
               </label>
               
-              {!editingStep ? (
-                <span className="step-text" onClick={() => {setEditingStep(true), setNewStepTitle(task.title)}}>{task.title}</span>
+              {editingStepID === task.id && !isSubmit && !readOnly && !showAddStep ? (
+                <span className="add-step-input-container">
+                  <input
+                    type="text"
+                    className="add-step-input"
+                    placeholder="Step title..."
+                    value={newStepTitle}
+                    maxLength={60}
+                    onChange={(e) => setNewStepTitle(e.target.value)}
+                    onKeyDown={(e) => {if (e.key === "Enter") {handleSaveStepEdits(task.id)} else if (e.key === "Escape") {handleCancelEditStep()}}}
+                    onBlur={(e) => handleSaveStepEdits(task.id)}
+                    autoFocus
+                  />
+                  {taskError && (
+                    <p id="taskError" className="form-error">
+                      {taskError}
+                    </p>
+                  )}
+                </span>
               ) : (
-                <input
-                  type="text"
-                  className="add-step-input"
-                  placeholder="Step title..."
-                  value={newStepTitle}
-                  onChange={(e) => setNewStepTitle(e.target.value)}
-                  onKeyDown={(e) => {if (e.key === "Enter") {handleAddStep()} else if (e.key === "Escape") {}}}
-                  onBlur={() => setEditingStep(false)}
-                  autoFocus
-                />
+                <span className="step-text" onClick={(e) => {handleEditStep(e, task.title, task.id, !isSubmit && !readOnly)}}>{task.title}</span>
               )}
               
               <span className="step-meta">
@@ -297,30 +377,44 @@ export default function DetailPanel({
 
       {readOnly ? null : showAddStep ? (
         <div className="add-step-form">
-          <input
-            type="text"
-            className="add-step-input"
-            placeholder="Step title..."
-            value={newStepTitle}
-            onChange={(e) => setNewStepTitle(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && handleAddStep()}
-            autoFocus
-          />
-          <button className="btn btn-primary btn-sm" onClick={handleAddStep}>
-            Add
-          </button>
-          <button
-            className="ghost-btn"
-            onClick={() => {
-              setShowAddStep(false);
-              setNewStepTitle("");
-            }}
-          >
-            Cancel
-          </button>
+          <span className="add-step-input-container">
+            <input
+              type="text"
+              className="add-step-input"
+              placeholder="Step title..."
+              value={newStepTitle}
+              maxLength={60}
+              onChange={(e) => setNewStepTitle(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && handleAddStep(newStepTitle)}
+              autoFocus
+              aria-invalid={taskError ? "true" : "false"}    
+              aria-describedby={taskError ? "taskError" : undefined}
+            />
+            {taskError && (
+              <p id="taskError" className="form-error">
+                {taskError}
+              </p>
+            )}
+          </span>
+
+          <span className="add-step-btn-container">
+            <button className="btn btn-primary btn-sm" onClick={() => handleAddStep(newStepTitle)}>
+              Add
+            </button>
+            <button
+              className="ghost-btn"
+              onClick={() => {
+                setTaskError("");
+                setShowAddStep(false);
+                setNewStepTitle("");
+              }}
+            >
+              Cancel
+            </button>
+          </span>
         </div>
       ) : (
-        <button className="ghost-btn" onClick={() => setShowAddStep(true)}>
+        <button className="ghost-btn" onClick={() => {setShowAddStep(true), setTaskError("")}}>
           + Add step
         </button>
       )}

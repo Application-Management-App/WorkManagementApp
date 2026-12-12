@@ -10,6 +10,7 @@ import {
 import {
   createApplicationSentStep,
   updateTaskNumber,
+  updateTaskTitle,
   getTasksByApplication,
   getSentDates,
   createTask,
@@ -389,6 +390,17 @@ export default function DashboardPage({ user, onLogout }) {
     }
   }
 
+  async function handleEditTask(taskID, newTitle) {
+    try {
+      await updateTaskTitle(taskID, newTitle);
+
+      await refreshSelectedTasks(selectedApp.id);
+      await refreshReminders(applications);
+    } catch (err) {
+      console.error("Failed to update task:", err)
+    }
+  }
+
   
   /**
    * Change an application's status.
@@ -705,6 +717,7 @@ export default function DashboardPage({ user, onLogout }) {
         tasks={selectedTasks}
         onToggleTask={handleToggleTask}
         onAddTask={handleAddTask}
+        onEditTask={handleEditTask}
         onDeleteTask={handleDeleteTask}
         onStatusChange={handleStatusChange}
         onEdit={handleEditClick}
@@ -821,6 +834,7 @@ export default function DashboardPage({ user, onLogout }) {
                 id="newList"
                 type="text"
                 value={newListName}
+                maxLength={60}
                 onChange={(e) => setNewListName(e.target.value)}
                 placeholder="e.g. Design jobs"
                 aria-invalid={error ? "true" : "false"}

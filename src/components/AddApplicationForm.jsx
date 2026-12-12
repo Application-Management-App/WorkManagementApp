@@ -166,19 +166,25 @@ export default function AddApplicationForm({ initialData, onSubmit, onCancel, on
 
         <div className="form-field">
           <label htmlFor="companyName">Company *</label>
-          <input
-            id="companyName"
-            type="text"
-            value={companyName}
-            onChange={(e) => { setCompanyName(e.target.value); if (!companyNameFieldFocused) setCompanyNameFieldFocused(true)}}
-            onFocus={() => { setCompanyNameFieldFocused(
-                              filteredCompanies.length > 1 ? true : filteredCompanies[0]?.companyName !== companyName
-                            );}}
-            onBlur={() => setTimeout(() => setCompanyNameFieldFocused(false), 100)}
-            placeholder="e.g. Google"
-            aria-invalid={companyError ? "true" : "false"}
-            aria-describedby={companyError ? "companyError" : undefined}
-          />
+          <span className="input-with-counter">
+            <input
+              id="companyName"
+              type="text"
+              value={companyName}
+              maxLength={60}
+              onChange={(e) => { setCompanyName(e.target.value); if (!companyNameFieldFocused) setCompanyNameFieldFocused(true)}}
+              onFocus={() => { setCompanyNameFieldFocused(
+                                filteredCompanies.length > 1 ? true : filteredCompanies[0]?.companyName !== companyName
+                              );}}
+              onBlur={() => setTimeout(() => setCompanyNameFieldFocused(false), 100)}
+              placeholder="e.g. Google"
+              aria-invalid={companyError ? "true" : "false"}
+              aria-describedby={companyError ? "companyError" : undefined}
+            />
+            <span className="detail-muted detail-empty char-counter">
+              {companyName.length} / 60
+            </span>
+          </span>
           {companyError && (
             <p id="companyError" className="form-error">
               {companyError}
@@ -234,9 +240,13 @@ export default function AddApplicationForm({ initialData, onSubmit, onCancel, on
             id="jobTitle"
             type="text"
             value={jobTitle}
+            maxLength={100}
             onChange={(e) => setJobTitle(e.target.value)}
             placeholder="e.g. Frontend Developer"
           />
+          <span className="detail-muted detail-empty char-counter">
+            {companyName.length} / 100
+          </span>
         </div>
 
         <div className="form-field">
@@ -268,6 +278,7 @@ export default function AddApplicationForm({ initialData, onSubmit, onCancel, on
             id="contactName"
             type="text"
             value={contactName}
+            maxLength={40}
             onChange={(e) => { setContactName(e.target.value); if (!contactNameFieldFocused) setContactNameFieldFocused(true)}}
             onFocus={() => {setContactNameFieldFocused(
                             filteredContacts.length > 1 ? true : filteredContacts[0]?.contactName !== contactName
@@ -344,6 +355,7 @@ export default function AddApplicationForm({ initialData, onSubmit, onCancel, on
             id="contactEmail"
             type="text"
             value={contactEmail}
+            maxLength={60}
             onChange={(e) => setContactEmail(e.target.value)}
             placeholder="e.g. jan@mail.com"
           />
@@ -355,6 +367,7 @@ export default function AddApplicationForm({ initialData, onSubmit, onCancel, on
             id="contactPhoneNumber"
             type="text"
             value={contactPhoneNumber}
+            maxLength={20}
             onChange={(e) => setContactPhoneNumber(e.target.value)}
             placeholder="e.g. +45 00 00 00 00"
           />

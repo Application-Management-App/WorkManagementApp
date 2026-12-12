@@ -121,6 +121,20 @@ export async function deleteTask(taskId) {
 }
 
 /**
+ * Change the name of a task
+ * 
+ * @param {string} taskId 
+ * @param {string} newTitle
+ */
+export async function updateTaskTitle(taskId, newTitle) {
+  const Task = Parse.Object.extend("Task");
+  const query = new Parse.Query(Task);
+  const task = await query.get(taskId);
+  task.set("title", newTitle);
+  await task.save();
+}
+
+/**
  * Change the position number of a task.
  *
  * @param {string} taskId - Parse object ID of the task
