@@ -137,12 +137,9 @@ export async function shareList(listId, username) {
   if (!friend) throw new Error(`There is no user called "${name}".`);
   if (friend.id === me.id) throw new Error("You can't share a list with yourself.");
 
+  // Sharing twice with the same person is stopped by the server
+  // (beforeSave on ListMember in backend/cloud/main.js)
   const list = await new Parse.Query("List").get(listId);
-  const existing = await new Parse.Query("ListMember")
-    .equalTo("list", list)
-    .equalTo("user", friend)
-    .first();
-  if (existing) throw new Error(`The list is already shared with ${name}.`);
 
   // The membership row: both owner and friend may change it, so the friend could leave
   const ListMember = Parse.Object.extend("ListMember");

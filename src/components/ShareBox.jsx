@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import Parse from "../services/parse.js";
 import { getMembers, shareList, stopSharing } from "../services/listService.js";
 
 /**
@@ -10,9 +11,10 @@ import { getMembers, shareList, stopSharing } from "../services/listService.js";
  * @param {Object} props
  * @param {{id: string, name: string}} props.list - The list to share
  * @param {Function} [props.onChange] - Called after sharing or stopping
+ * @param {Function} [props.onToast] - Show a short message at the bottom of the screen
  * @param {Function} props.onClose - Close the pop-up
  */
-export default function ShareBox({ list, onChange, onClose }) {
+export default function ShareBox({ list, onChange, onClose, onToast }) {
   const [members, setMembers] = useState([]);
   const [username, setUsername] = useState("");
   const [error, setError] = useState("");
@@ -48,7 +50,13 @@ export default function ShareBox({ list, onChange, onClose }) {
       setMembers(await getMembers(list.id));
       onChange?.();
     } catch (err) {
-      setError(err.message);
+      // Already shared with this person: the server says no, shown as a toast
+      if (err.code === Parse.Error.DUPLICATE_VALUE && onToast) {
+        setUsername("");
+        onToast(err.message);
+      } else {
+        setError(err.message);
+      }
     } finally {
       setBusy(false);
     }

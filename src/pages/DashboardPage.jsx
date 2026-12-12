@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import {
   getApplications,
   getApplicationsInList,
@@ -24,6 +24,7 @@ import AddApplicationForm from "../components/AddApplicationForm.jsx";
 import ListsPanel from "../components/ListsPanel.jsx";
 import SettingsPanel from "../components/SettingsPanel.jsx";
 import ShareBox from "../components/ShareBox.jsx";
+import Toast from "../components/Toast.jsx";
 import underline from "../assets/underline.svg";
 import { buildReminders, DEFAULT_REMINDER_SETTINGS } from "../utilities/reminders.js";
 import { getComments, addComment, deleteComment } from "../services/commentService.js";
@@ -59,6 +60,8 @@ export default function DashboardPage({ user, onLogout }) {
   // A list someone shared with me that is open right now (view only), or null
   const [sharedList, setSharedList] = useState(null);
   const [sharedApps, setSharedApps] = useState([]);
+  // Short message at the bottom of the screen (null: none)
+  const [toast, setToast] = useState(null);
   // Is the share pop-up open on the list page?
   const [showShare, setShowShare] = useState(false);
   // The "Share list" button, so focus can go back to it when the pop-up closes
@@ -566,6 +569,9 @@ export default function DashboardPage({ user, onLogout }) {
     shareButtonRef.current?.focus();
   }
 
+  /** Hide the toast */
+  const handleCloseToast = useCallback(() => setToast(null), []);
+
   /** After sharing or stopping, reload my lists so "Shared with" is up to date */
   async function handleSharingChanged() {
     setLists(await getMyLists());
@@ -792,8 +798,15 @@ export default function DashboardPage({ user, onLogout }) {
 
       {/* Share pop-up over the list page (wireframes 05f, 05f2) */}
       {mainView === "apps" && activeList && showShare && (
-        <ShareBox list={activeList} onChange={handleSharingChanged} onClose={handleCloseShare} />
+        <ShareBox
+          list={activeList}
+          onChange={handleSharingChanged}
+          onClose={handleCloseShare}
+          onToast={setToast}
+        />
       )}
+
+      {toast && <Toast message={toast} onClose={handleCloseToast} />}
     </div>
   );
 }
