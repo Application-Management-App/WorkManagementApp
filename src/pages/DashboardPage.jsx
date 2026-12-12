@@ -301,6 +301,22 @@ export default function DashboardPage({ user, onLogout }) {
       await updateApplication(applicationId, { listId });
       const apps = await getApplications();
       setApplications(apps);
+      // Inside a list, the moved application may no longer belong to it:
+      // show the list's first application (or none), and on mobile go back
+      // to the list instead of staying on an application that left it
+      const inList = appsInList(apps, activeListId);
+      if (!inList.some((app) => app.id === applicationId)) {
+        const next = inList[0] ?? null;
+        setSelectedApp(next);
+        setMobileDetailOpen(false);
+        if (next) {
+          await refreshSelectedTasks(next.id);
+        } else {
+          setSelectedTasks([]);
+          setComments([]);
+        }
+        return;
+      }
       const updated = apps.find((a) => a.id === applicationId);
       if (updated) setSelectedApp(updated);
     } catch (err) {
