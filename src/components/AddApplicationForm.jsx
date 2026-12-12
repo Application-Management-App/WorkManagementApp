@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { findAllCompanies, findAllContactPeople } from "../services/companyContactService.js";
+import { findUnsortedList } from "../services/listService.js";
 
 /**
  * Form component for creating or editing a job application.
@@ -86,6 +87,9 @@ export default function AddApplicationForm({ initialData, onSubmit, onCancel, on
   const filteredCompanies = companies.filter((c) => autoSuggestionFilter(c.companyName, companyName));
   const filteredContacts = companyContacts.filter((c) => autoSuggestionFilter(c.contactName, contactName));
 
+  const unsortedList = lists.find((list) => list.isDefault);
+  const remainingCustomLists = lists.filter((list) => !list.isDefault);
+
   /**
    * @param {string} fieldValue           // What is written in the input field
    * @param {string} valueToFilter        // What it's being compared with
@@ -132,7 +136,7 @@ export default function AddApplicationForm({ initialData, onSubmit, onCancel, on
       deadline: deadline || null,
       notes: notes.trim(),
       postingText: postingText.trim(),
-      listId: listId || null,
+      listId: listId ?? findUnsortedList().id,
     });
   }
 
@@ -217,12 +221,17 @@ export default function AddApplicationForm({ initialData, onSubmit, onCancel, on
         <div className="form-field">
           <label htmlFor="list">List</label>
           <select id="list" value={listId} onChange={(e) => setListId(e.target.value)}>
-            <option value="">Unsorted</option>
-            {lists.map((list) => (
+            {unsortedList && (
+              <option key={unsortedList.id} value={unsortedList.id}>
+                {unsortedList.name}
+              </option>
+            )}
+            
+            {remainingCustomLists && (remainingCustomLists.map((list) => (
               <option key={list.id} value={list.id}>
                 {list.name}
               </option>
-            ))}
+            )))}
           </select>
         </div>
 
@@ -254,24 +263,24 @@ export default function AddApplicationForm({ initialData, onSubmit, onCancel, on
         </div>
 
         <div className="form-field">
-          <label htmlFor="url">Job posting URL</label>
-          <input
-            id="url"
-            type="url"
-            value={url}
-            onChange={(e) => setUrl(e.target.value)}
-            placeholder="https://..."
-          />
-        </div>
-
-        <div className="form-field">
-          <label htmlFor="postingText">Job posting text</label>
+          <label htmlFor="postingText">Job Description</label>
           <textarea
             id="postingText"
             value={postingText}
             onChange={(e) => setPostingText(e.target.value)}
             placeholder="Paste the text of the job posting"
             rows={4}
+          />
+        </div>
+
+        <div className="form-field">
+          <label htmlFor="url">Link</label>
+          <input
+            id="url"
+            type="url"
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            placeholder="https://..."
           />
         </div>
 

@@ -131,9 +131,17 @@ export async function locateOrCreateContactPerson(contactData, company) {
 export async function deleteIfNoPointer(fieldName, table) {
   if (!table) return;
 
+  const user = Parse.User.current();
+  if (!user) return;
+
+  // Fetch applications this user owns through their lists
+  const List = Parse.Object.extend("List");
+  const listQuery = new Parse.Query(List);
+  listQuery.equalTo("owner", user);
+
   const Application = Parse.Object.extend("Application");
   const query = new Parse.Query(Application);
-  query.equalTo("owner", Parse.User.current()); // Only check if this user is using that pointer or not
+  query.matchesQuery("list", listQuery); 
   query.equalTo(fieldName, table);
 
   const remainingPointers = await query.count();

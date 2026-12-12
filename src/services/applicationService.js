@@ -1,10 +1,11 @@
 import Parse from "./parse.js";
-import { aclForList, commentAcl } from "./listService.js";
+import { aclForList, commentAcl, findUnsortedList, getMyLists } from "./listService.js";
 import {
   locateOrCreateCompany,
   locateOrCreateContactPerson,
   deleteIfNoPointer
 } from "./companyContactService.js";
+import { currentUser } from "./authService.js";
 
 /**
  * Fetch the logged-in user's own job applications, newest first.
@@ -15,10 +16,17 @@ import {
  * @returns {Promise<Array<Object>>} Array of application objects
  */
 export async function getApplications() {
+  const user = Parse.User.current();
+  if (!user) return [];
+
+  const List = Parse.Object.extend("List");
+  const listQuery = new Parse.Query(List);
+  listQuery.equalTo("owner", user);
+
   const Application = Parse.Object.extend("Application");
   const query = new Parse.Query(Application);
 
-  query.equalTo("owner", Parse.User.current());
+  query.matchesQuery("list", listQuery);
   query.include(["list", "company", "contactPeople"]); // also fetch the list (for its name), company, and contactPerson this application points to
   query.descending("createdAt");
 
@@ -71,7 +79,8 @@ export async function getApplicationsInList(listId) {
 }
 
 /**
- * Point an application at a list, or at no list ("Unsorted").
+ * Point an application at a list
+ * If no ID was provided, point it towards "Unsorted" (default list)
  *
  * @param {Parse.Object} application - The Parse application object
  * @param {string|null} listId - Parse ID of the list, or null for Unsorted
@@ -80,7 +89,7 @@ function setList(application, listId) {
   if (listId) {
     application.set("list", Parse.Object.extend("List").createWithoutData(listId));
   } else {
-    application.unset("list");
+    application.set("list", findUnsortedList().id);   
   }
 }
 
@@ -117,7 +126,7 @@ export async function createApplication(data) {
 
   // The logged-in user owns the application and may change it. If it goes
   // into a shared list, the list's members may read it too.
-  application.set("owner", Parse.User.current());
+  //application.set("owner", Parse.User.current());
   application.setACL(await aclForList(data.listId));
 
   const result = await application.save();

@@ -18,11 +18,11 @@ export default function ApplicationCard({ application, isSelected, onSelect, sho
     >
       <span className="card-main">
         <span className="card-company">
-          {application.company.get("companyName")}
+          {application.company?.get("companyName")}
         </span>
         <span className="card-meta">
           {application.jobTitle && <span>{application.jobTitle}</span>}
-          {showListName && <span className="card-list">{application.listName || "Unsorted"}</span>}
+          {showListName && <span className="card-list">{application.listName}</span>}
         </span>
       </span>
       <span className="card-right">

@@ -27,7 +27,7 @@ import ShareBox from "../components/ShareBox.jsx";
 import underline from "../assets/underline.svg";
 import { buildReminders, DEFAULT_REMINDER_SETTINGS } from "../utilities/reminders.js";
 import { getComments, addComment, deleteComment } from "../services/commentService.js";
-import { getMyLists, createList, getSharedWithMe, deleteList, updateList } from "../services/listService.js";
+import { getMyLists, createList, getSharedWithMe, deleteList, updateList, findUnsortedList } from "../services/listService.js";
 import { migrateCompanyNameData, migrateContactPersonData } from "../services/migrateData.js";
 import ConfirmationOverlay from "../components/ConfirmationOverlay.jsx";
 import { getReminderSettings, saveReminderSettings } from "../services/settingsService.js";
@@ -73,6 +73,8 @@ export default function DashboardPage({ user, onLogout }) {
   const [overlayData, setOverlayData] = useState({ title: "", msg: "", cancelBtnText: "", confirmBtnText: "" });
 
   const [error, setError] = useState("");
+
+  //console.log(lists);
 
   /**
    * Work out the reminders (deadlines and follow-ups that are due) for the
@@ -552,6 +554,7 @@ export default function DashboardPage({ user, onLogout }) {
     try {
       await deleteList(listId);
       setLists(await getMyLists());
+      setEditList(false);
       setShowLists(true);
     } catch (err) {
       console.error("Failed to delete list:", err);
@@ -596,6 +599,7 @@ export default function DashboardPage({ user, onLogout }) {
    */
   async function handleFormSubmit(data) {
     try {
+      console.log(data);
       const created = await createApplication(data);
       await createApplicationSentStep(created.id);
       const apps = await getApplications();
@@ -636,10 +640,10 @@ export default function DashboardPage({ user, onLogout }) {
   }
 
   /**
-   * Show one list on the start screen (or all, or Unsorted)
+   * Show one list on the start screen (or all)
    * and close the "My lists" screen.
    *
-   * @param {string|null} listId - List id, "unsorted", or null for all
+   * @param {string|null} listId - List id or null for all
    */
   function handleOpenList(listId) {
     setShowShare(false);
@@ -658,31 +662,27 @@ export default function DashboardPage({ user, onLogout }) {
     setShowOverlay(show);
   }
 
+  const thisList = lists.find((list) => list.id === activeListId) ?? null;
+  const isUnsorted = thisList?.isDefault;
+
   // Applications shown on the start screen, depending on the opened list
   const visibleApps = sharedList
     ? sharedApps
     : activeListId === null
       ? applications
-      : activeListId === "unsorted"
-        ? applications.filter((app) => app.listId === null)
-        : applications.filter((app) => app.listId === activeListId);
+      : applications.filter((app) => app.listId === activeListId)
 
   const title = sharedList
     ? sharedList.name
     : activeListId === null
       ? "All applications"
-      : activeListId === "unsorted"
-        ? "Unsorted"
-        : lists.find((list) => list.id === activeListId)?.name ?? "List";
+      : thisList?.name ?? "list";
 
-  const canListBeDeleted = !sharedList && activeListId !== null && activeListId !== "unsorted";
+  const canListBeDeleted = !sharedList && activeListId && !isUnsorted;
   
   // The own list that is open (not All, not Unsorted, not shared with me):
   // only then the title row gets "Share list" and the "Shared with" line
-  const activeList =
-    !sharedList && activeListId && activeListId !== "unsorted"
-      ? lists.find((list) => list.id === activeListId) ?? null
-      : null;
+  const activeList = canListBeDeleted ? thisList : null;
 
   // Decide what to show in the right panel based on current mode
   let rightPanel;
@@ -690,7 +690,7 @@ export default function DashboardPage({ user, onLogout }) {
     rightPanel = (
       <AddApplicationForm
         lists={lists}
-        defaultListId={activeListId === "unsorted" ? null : activeListId}
+        defaultListId={activeListId}
         onSubmit={handleFormSubmit}
         backLabel={title}
         onCancel={handleFormCancel}
@@ -746,7 +746,7 @@ export default function DashboardPage({ user, onLogout }) {
       onConfirm={(e) => {
         handleToggleShowOverlay(e, false)
         if (editingApp) { handleDeleteApplication(editingApp?.id); }
-        else { handleDeleteList(activeListId === "unsorted" ? null : activeListId); }
+        else { handleDeleteList(activeListId)}
       }}
     />
   };

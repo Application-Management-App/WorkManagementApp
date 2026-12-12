@@ -1,4 +1,15 @@
 import Parse from "./parse.js";
+import { createList, findUnsortedList } from "./listService.js";
+
+/**
+ * Check if the user has the "Unsorted" list
+ * If not, create one for them
+ */
+async function createDefaultList() {
+  const hasUnsorted = await findUnsortedList();
+  console.log(hasUnsorted);
+  if (!hasUnsorted) createList("Unsorted", true);
+}
 
 /**
  * Register a new user account via Parse authentication.
@@ -18,6 +29,8 @@ export async function signUp(username, password) {
   user.setACL(acl);
   await user.save();
 
+  createDefaultList();
+  
   return { id: user.id, username: user.get("username") };
 }
 
@@ -30,6 +43,9 @@ export async function signUp(username, password) {
  */
 export async function logIn(username, password) {
   const user = await Parse.User.logIn(username, password);
+
+  createDefaultList();
+
   return { id: user.id, username: user.get("username") };
 }
 

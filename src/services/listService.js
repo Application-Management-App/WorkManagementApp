@@ -8,14 +8,14 @@ import Parse from "./parse.js";
  * @returns {{id: string, name: string}}
  */
 function toPlainList(list) {
-  return { id: list.id, name: list.get("name") };
+  return { id: list.id, name: list.get("name"), isDefault: list.get("isDefault") };
 }
 
 /**
  * Fetch the lists the logged-in user owns, sorted by name,
  * each with the usernames it is shared with.
  *
- * @returns {Promise<Array<{id: string, name: string, memberNames: string[]}>>}
+ * @returns {Promise<Array<{id: string, name: string, memberNames: string[], isDefault: boolean}>>}
  */
 export async function getMyLists() {
   const query = new Parse.Query("List");
@@ -37,19 +37,42 @@ export async function getMyLists() {
 }
 
 /**
+ * Find the user's default list "Unsorted"
+ * 
+ * @returns 
+ */
+export async function findUnsortedList() {
+  const owner = Parse.User.current();
+
+  if (!owner) return null;
+
+  const List = Parse.Object.extend("List");
+  const query = new Parse.Query(List);
+
+  query.equalTo("owner", owner);
+  query.equalTo("isDefault", true);   // The default list is "Unsorted"
+
+  const unsortedList = await query.first();
+
+  return unsortedList || null;
+}
+
+/**
  * Create a new list owned by the logged-in user.
  * Like applications, only the owner may read and change it (ACL).
  *
  * @param {string} name - Name of the new list
+ * @param {boolean} [isDefault=false] 
  * @returns {Promise<{id: string, name: string}>}
  */
-export async function createList(name) {
+export async function createList(name, isDefault = false) {
   const List = Parse.Object.extend("List");
   const list = new List();
   const owner = Parse.User.current();
 
   list.set("name", name);
   list.set("owner", owner);
+  list.set("isDefault", isDefault);
   list.setACL(new Parse.ACL(owner));
 
   const saved = await list.save();
@@ -72,8 +95,9 @@ export async function deleteList(listId) {
   const applications = await appQuery.find();
 
   if (applications.length > 0) {
+    const unsortedList = findUnsortedList();
     applications.forEach((app) => {
-      app.unset("list");
+      app.set("list", unsortedList.id);
     })
     await Parse.Object.saveAll(applications);
   }

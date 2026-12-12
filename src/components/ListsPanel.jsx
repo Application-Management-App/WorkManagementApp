@@ -35,7 +35,7 @@ function ListRow({ name, meta, onOpenRow, children }) {
  * @param {Object} props
  * @param {Array<Object>} props.lists - The user's lists ({id, name, memberNames})
  * @param {Array<Object>} props.applications - The user's applications, for the counts
- * @param {Function} props.onOpen - Called with a list id, "unsorted", or null for all
+ * @param {Function} props.onOpen - Called with a list id or null for all applications
  * @param {Function} props.onCreate - Called with the name of a new list
  * @param {Array<Object>} props.sharedLists - Lists others shared with me ({id, name, ownerName})
  * @param {Function} props.onOpenShared - Called with a shared list to view it
@@ -63,6 +63,11 @@ export default function ListsPanel({ lists, applications, onOpen, onCreate, shar
       setError(err.message);
     }
   }
+  
+  const unsortedList = lists.find((list) => list.isDefault);
+  const remainingCustomLists = lists.filter((list) => !list.isDefault);
+
+  console.log(lists);
 
   return (
     <main className="dashboard">
@@ -108,11 +113,13 @@ export default function ListsPanel({ lists, applications, onOpen, onCreate, shar
       )}
       <div className="card-container">
         <ListRow name="All applications" meta={countText(applications.length)} onOpenRow={() => onOpen(null)} />
-        <ListRow name="Unsorted" meta={countText(countIn(null))} onOpenRow={() => onOpen("unsorted")} />
+        {unsortedList && (
+          <ListRow name={unsortedList.name} meta={countText(countIn(unsortedList.id))} onOpenRow={() => onOpen(unsortedList.id)} />
+        )}
       </div>
       
       <div className="card-container">
-        {lists.map((list) => (
+        {remainingCustomLists.map((list) => (
           <ListRow
             key={list.id}
             name={list.name}
