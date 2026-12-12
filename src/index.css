@@ -866,3 +866,10 @@ html, body { overflow-x: hidden; }
   font-size: 14px;
   font-weight: 600;
 }
+
+/* "Delete this feedback?" question, same pop-up as the share card */
+.dialog-text { font-size: 15px; line-height: 22px; color: var(--muted); }
+.dialog-buttons { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+
+/* Feedback: the "Write feedback" field uses the full width */
+.comment-form .form-field { width: 100%; }

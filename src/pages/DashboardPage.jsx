@@ -599,6 +599,11 @@ export default function DashboardPage({ user, onLogout }) {
       ? lists.find((list) => list.id === activeListId) ?? null
       : null;
 
+  // Feedback only shows once the application's list is shared:
+  // always in a list shared with me, in my own lists when it has members
+  const selectedList = selectedApp ? lists.find((list) => list.id === selectedApp.listId) : null;
+  const feedbackShown = sharedList !== null || (selectedList?.memberNames?.length ?? 0) > 0;
+
   // Decide what to show in the right panel based on current mode
   let rightPanel;
   if (showAddForm) {
@@ -643,6 +648,8 @@ export default function DashboardPage({ user, onLogout }) {
         onDeleteComment={handleDeleteComment}
         currentUserId={user.id}
         ownerName={sharedList ? sharedList.ownerName : null}
+        showFeedback={feedbackShown}
+        isOwner={sharedList === null}
         backLabel={title}
       />
     );

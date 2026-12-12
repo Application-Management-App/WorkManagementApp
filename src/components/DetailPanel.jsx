@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import tick from "../assets/tick.svg";
 
 /** All possible application statuses for the status dropdown */
@@ -42,6 +42,8 @@ const formatDate = (d) =>
  * @param {Function} [props.onAddComment] - Add a comment (text)
  * @param {Function} [props.onDeleteComment] - Delete a comment (commentId)
  * @param {string} [props.currentUserId] - Logged-in user, to show delete on own comments
+ * @param {boolean} [props.showFeedback] - The list is shared, so feedback is shown
+ * @param {boolean} [props.isOwner] - My own application: I may delete all feedback on it
  * @param {string|null} [props.ownerName] - Owner's name when viewing a shared list
  * @param {string} [props.backLabel] - Where the mobile back button leads (list name)
  * @param {Array<Object>} [props.lists] - The user's lists, for the list dropdown
@@ -61,6 +63,8 @@ export default function DetailPanel({
   onAddComment,
   onDeleteComment,
   currentUserId,
+  showFeedback = false,
+  isOwner = false,
   ownerName = null,
   backLabel = "All applications",
   lists = [],
@@ -68,6 +72,25 @@ export default function DetailPanel({
 }) {
   const [newStepTitle, setNewStepTitle] = useState("");
   const [newComment, setNewComment] = useState("");
+  // The comment waiting for "Delete this feedback?" to be confirmed
+  const [commentToDelete, setCommentToDelete] = useState(null);
+
+  // Escape closes the delete question
+  useEffect(() => {
+    if (!commentToDelete) return;
+    function closeOnEscape(e) {
+      if (e.key === "Escape") setCommentToDelete(null);
+    }
+    document.addEventListener("keydown", closeOnEscape);
+    return () => document.removeEventListener("keydown", closeOnEscape);
+  }, [commentToDelete]);
+
+  /** Delete the comment after "Delete" in the question */
+  async function handleConfirmDelete() {
+    const id = commentToDelete.id;
+    setCommentToDelete(null);
+    await onDeleteComment(id);
+  }
   const [showAddStep, setShowAddStep] = useState(false);
   const [postingOpen, setPostingOpen] = useState(false);
 
@@ -254,50 +277,92 @@ export default function DetailPanel({
         </button>
       )}
 
-      <h3 className="detail-section-title">Feedback</h3>
-      {comments.length === 0 ? (
-        <p className="detail-muted feedback-empty">No feedback yet.</p>
-      ) : (
-        <ul className="comment-list">
-          {comments.map((c) => (
-            <li key={c.id} className="comment">
-              <div className="comment-head">
-                <strong>{c.authorName}</strong>
-                <span className="detail-muted">{formatDate(c.createdAt)}</span>
-                {c.authorId === currentUserId && (
-                  <button
-                    className="ghost-btn ghost-btn--delete"
-                    onClick={() => onDeleteComment(c.id)}
-                    aria-label="Delete comment"
-                  >
-                    ×
-                  </button>
-                )}
-              </div>
-              <p>{c.text}</p>
-            </li>
-          ))}
-        </ul>
+      {showFeedback && (
+        <>
+          <h3 className="detail-section-title">Feedback</h3>
+          {comments.length === 0 ? (
+            <p className="detail-muted feedback-empty">No feedback yet.</p>
+          ) : (
+            <ul className="comment-list">
+              {comments.map((c) => (
+                <li key={c.id} className="comment">
+                  <div className="comment-head">
+                    <strong>{c.authorName}</strong>
+                    <span className="detail-muted">{formatDate(c.createdAt)}</span>
+                    {(isOwner || c.authorId === currentUserId) && (
+                      <button
+                        className="ghost-btn ghost-btn--delete"
+                        onClick={() => setCommentToDelete(c)}
+                        aria-label={`Delete feedback from ${c.authorName}`}
+                      >
+                        ×
+                      </button>
+                    )}
+                  </div>
+                  <p>{c.text}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+          <form className="comment-form" onSubmit={handlePostComment}>
+            <div className="form-field">
+              <label htmlFor="newComment">Write feedback</label>
+              <textarea
+                id="newComment"
+                rows={2}
+                value={newComment}
+                onChange={(e) => setNewComment(e.target.value)}
+                placeholder={
+                  ownerName
+                    ? `Leave feedback for ${ownerName}...`
+                    : "Add a note for the people you shared this with..."
+                }
+              />
+            </div>
+            <button
+              type="submit"
+              className="btn btn-primary btn-sm"
+              disabled={newComment.trim() === ""}
+            >
+              Post
+            </button>
+          </form>
+        </>
       )}
-      <form className="comment-form" onSubmit={handlePostComment}>
-        <label htmlFor="newComment" className="visually-hidden">
-          Feedback
-        </label>
-        <textarea
-          id="newComment"
-          rows={2}
-          value={newComment}
-          onChange={(e) => setNewComment(e.target.value)}
-          placeholder={
-            ownerName
-              ? `Leave feedback for ${ownerName}...`
-              : "Add a note for the people you shared this with..."
-          }
-        />
-        <button type="submit" className="btn btn-primary btn-sm">
-          Post
-        </button>
-      </form>
+
+      {commentToDelete && (
+        <div
+          className="share-backdrop"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setCommentToDelete(null);
+          }}
+        >
+          <section
+            className="share-box share-dialog"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="deleteFeedbackTitle"
+            aria-describedby="deleteFeedbackText"
+          >
+            <h3 id="deleteFeedbackTitle">
+              {commentToDelete.authorId === currentUserId
+                ? "Delete your feedback?"
+                : `Delete feedback from ${commentToDelete.authorName}?`}
+            </h3>
+            <p id="deleteFeedbackText" className="dialog-text">
+              It is removed for everyone who can see this list.
+            </p>
+            <div className="dialog-buttons">
+              <button className="btn btn-secondary" onClick={() => setCommentToDelete(null)} autoFocus>
+                Cancel
+              </button>
+              <button className="btn btn-danger" onClick={handleConfirmDelete}>
+                Delete
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
 
       {application.postingText && (
         <>
