@@ -32,6 +32,20 @@ import { getMyLists, createList, getSharedWithMe } from "../services/listService
 import { getReminderSettings, saveReminderSettings } from "../services/settingsService.js";
 
 /**
+ * The applications shown for a list: all of them (null), the ones in no
+ * list ("unsorted"), or the ones in one list.
+ *
+ * @param {Array<Object>} apps - The user's applications
+ * @param {string|null} listId - List id, "unsorted" or null
+ * @returns {Array<Object>}
+ */
+function appsInList(apps, listId) {
+  if (listId === null) return apps;
+  if (listId === "unsorted") return apps.filter((app) => app.listId === null);
+  return apps.filter((app) => app.listId === listId);
+}
+
+/**
  * Main dashboard page — the single top-level page component.
  * Manages all application state using the Lifting State Up pattern:
  * state lives here and is passed down to child components via props,
@@ -583,10 +597,26 @@ export default function DashboardPage({ user, onLogout }) {
    *
    * @param {string|null} listId - List id, "unsorted", or null for all
    */
-  function handleOpenList(listId) {
+  async function handleOpenList(listId) {
     setShowShare(false);
     setActiveListId(listId);
     setShowLists(false);
+    // Keep the open application if it is in this list, otherwise show the
+    // list's first application (or none), never one from another list
+    const inList = appsInList(applications, listId);
+    if (selectedApp && inList.some((app) => app.id === selectedApp.id)) return;
+    const first = inList[0] ?? null;
+    setSelectedApp(first);
+    try {
+      if (first) {
+        await refreshSelectedTasks(first.id);
+      } else {
+        setSelectedTasks([]);
+        setComments([]);
+      }
+    } catch (err) {
+      handleError(err, "Failed to load the application:");
+    }
   }
 
   /** Cancel the add form and close it on mobile */
@@ -596,13 +626,7 @@ export default function DashboardPage({ user, onLogout }) {
   }
 
   // Applications shown on the start screen, depending on the opened list
-  const visibleApps = sharedList
-    ? sharedApps
-    : activeListId === null
-      ? applications
-      : activeListId === "unsorted"
-        ? applications.filter((app) => app.listId === null)
-        : applications.filter((app) => app.listId === activeListId);
+  const visibleApps = sharedList ? sharedApps : appsInList(applications, activeListId);
 
   const title = sharedList
     ? sharedList.name
