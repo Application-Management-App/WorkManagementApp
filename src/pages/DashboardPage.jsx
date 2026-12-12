@@ -44,7 +44,7 @@ import { getReminderSettings, saveReminderSettings } from "../services/settingsS
  */
 function appsInList(apps, listId) {
   if (listId === null) return apps;
-  if (listId === "unsorted") return apps.filter((app) => app.listId === null);
+  //if (listId === "unsorted") return apps.filter((app) => app.listId === null);
   return apps.filter((app) => app.listId === listId);
 }
 

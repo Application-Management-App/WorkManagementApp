@@ -111,6 +111,7 @@ export default function DetailPanel({
 
   /** Open the box to change the sent date, filled in with the current one */
   function openSentDate() {
+    setShowAddStep(false);
     setSentDateValue(toDateInput(sentDate));
     setSentDateError("");
     setSentDateFor(application.id);
@@ -412,206 +413,68 @@ export default function DetailPanel({
               const isSubmit = task.taskType === "submit";
               const done = Boolean(task.completedAt);
               return (
-                <li key={task.id} className="step-item">
-                  {/* A real checkbox, so keyboard and screen readers work;
-                      it is hidden and drawn as a box with the pencil tick */}
-                  
-                  <input
-                    id={`step-${task.id}`}
-                    type="checkbox"
-                    className="visually-hidden step-input"
-                    checked={done}
-                    onChange={() => onToggleTask(task.id)}
-                    disabled={readOnly}
-                  />
-                  <label htmlFor={`step-${task.id}`} className="step-label step-box-area">
-                    <span className={`step-box${done ? " step-box--done" : ""}`} aria-hidden="true">
-                      {done && <img src={tick} alt="" className="step-tick" />}
-                    </span>
-                  </label>
-                  
-                  {editingStepID === task.id && !isSubmit && !readOnly && !showAddStep ? (
-                    <span className="add-step-input-container">
-                      <span className="input-with-counter">
-                        <input
-                          type="text"
-                          className="add-step-input"
-                          placeholder="Step title..."
-                          value={newStepTitle}
-                          maxLength={60}
-                          onChange={(e) => setNewStepTitle(e.target.value)}
-                          onKeyDown={(e) => {if (e.key === "Enter") {handleSaveStepEdits(task.id)} else if (e.key === "Escape") {handleCancelEditStep()}}}
-                          onBlur={(e) => handleSaveStepEdits(task.id)}
-                          autoFocus
-                          aria-invalid={taskError ? "true" : "false"}    
-                          aria-describedby={taskError ? "taskError" : undefined}
-                        />
-                        <span className="detail-muted detail-empty char-counter">
-                          {newStepTitle.length} / 60
-                        </span>
+                <Fragment key={task.id}>
+                  <li className="step-item">
+                    {/* A real checkbox, so keyboard and screen readers work;
+                        it is hidden and drawn as a box with the pencil tick */}
+                    <input
+                      id={`step-${task.id}`}
+                      type="checkbox"
+                      className="visually-hidden step-input"
+                      checked={done}
+                      onChange={() => onToggleTask(task.id)}
+                      disabled={readOnly}
+                    />
+                    <label htmlFor={`step-${task.id}`} className="step-label step-box-area">
+                      <span className={`step-box${done ? " step-box--done" : ""}`} aria-hidden="true">
+                        {done && <img src={tick} alt="" className="step-tick" />}
                       </span>
-                      {taskError && (
-                        <p id="taskError" className="form-error">
-                          {taskError}
-                        </p>
-                      )}
+                    </label>
+
+                    {editingStepID === task.id && !isSubmit && !readOnly && !showAddStep ? (
+                      <span className="add-step-input-container">
+                        <span className="input-with-counter">
+                          <input
+                            type="text"
+                            className="add-step-input"
+                            placeholder="Step title..."
+                            value={newStepTitle}
+                            maxLength={60}
+                            onChange={(e) => setNewStepTitle(e.target.value)}
+                            onKeyDown={(e) => {if (e.key === "Enter") {handleSaveStepEdits(task.id)} else if (e.key === "Escape") {handleCancelEditStep()}}}
+                            onBlur={(e) => handleSaveStepEdits(task.id)}
+                            autoFocus
+                            aria-invalid={taskError ? "true" : "false"}    
+                            aria-describedby={taskError ? "taskError" : undefined}
+                          />
+                          <span className="detail-muted detail-empty char-counter">
+                            {newStepTitle.length} / 60
+                          </span>
+                        </span>
+                        {taskError && (
+                          <p id="taskError" className="form-error">
+                            {taskError}
+                          </p>
+                        )}
+                      </span>
+                    ) : (
+                      <span className="step-text" onClick={(e) => {handleEditStep(e, task.title, task.id, !isSubmit && !readOnly)}}>{task.title}</span>
+                    )}
+                    
+                    <span className="step-meta">
+                      {done ? `${formatDate(task.completedAt)}` : ""}
                     </span>
-                  ) : (
-                    <span className="step-text" onClick={(e) => {handleEditStep(e, task.title, task.id, !isSubmit && !readOnly)}}>{task.title}</span>
-                  )}
-                  
-                  <span className="step-meta">
-                    {done ? `${formatDate(task.completedAt)}` : ""}
-                  </span>
-                  {!isSubmit && !readOnly ? (
-                    <button
-                      className="ghost-btn ghost-btn--delete"
-                      onClick={() => onDeleteTask(task.id)}
-                      aria-label={`Delete step ${task.title}`}
-                    >
-                      ×
-                    </button>
-                  ) : (
-                    <span className="step-meta-always">always here</span>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-
-          {readOnly ? null : showAddStep ? (
-            <div className="add-step-form">
-              <span className="add-step-input-container">
-                <span className="input-with-counter">
-                  <input
-                    type="text"
-                    className="add-step-input"
-                    placeholder="Step title..."
-                    value={newStepTitle}
-                    maxLength={60}
-                    onChange={(e) => setNewStepTitle(e.target.value)}
-                    onKeyDown={(e) => e.key === "Enter" && handleAddStep(newStepTitle)}
-                    autoFocus
-                    aria-invalid={taskError ? "true" : "false"}    
-                    aria-describedby={taskError ? "taskError" : undefined}
-                  />
-                  <span className="detail-muted detail-empty char-counter">
-                    {newStepTitle.length} / 60
-                  </span>
-                </span>
-                {taskError && (
-                  <p id="taskError" className="form-error">
-                    {taskError}
-                  </p>
-                )}
-              </span>
-
-              <span className="add-step-btn-container">
-                <button className="btn btn-primary btn-sm" onClick={() => handleAddStep(newStepTitle)}>
-                  Add
-                </button>
-                <button
-                  className="ghost-btn"
-                  onClick={() => {
-                    setTaskError("");
-                    setShowAddStep(false);
-                    setNewStepTitle("");
-                  }}
-                >
-                  Cancel
-                </button>
-              </span>
-            </div>
-          ) : (
-            <button className="ghost-btn" onClick={() => {setShowAddStep(true), setTaskError("")}}>
-              + Add step
-            </button>
-          )}
-        </>
-      )}
-
-      <span className="collapsible-section-header" onClick={() => setFeedbackCollapsed(!feedbackCollapsed)}>
-        <h3 className="detail-section-title">Feedback</h3>
-      </span>
-      {!feedbackCollapsed && (
-        <>
-          {comments.length === 0 ? (
-            <p className="detail-muted feedback-empty">No feedback yet.</p>
-          ) : (
-            <ul className="comment-list">
-              {comments.map((c) => (
-                <li key={c.id} className="comment">
-                  <div className="comment-head">
-                    <strong>{c.authorName}</strong>
-                    <span className="detail-muted">{formatDate(c.createdAt)}</span>
-                    {c.authorId === currentUserId && (
+                    {!isSubmit && !readOnly ? (
                       <button
                         className="ghost-btn ghost-btn--delete"
-                        onClick={() => onDeleteComment(c.id)}
-                        aria-label="Delete comment"
+                        onClick={() => onDeleteTask(task.id)}
+                        aria-label={`Delete step ${task.title}`}
                       >
                         ×
                       </button>
-                    )}
-                  </div>
-                  <p>{c.text}</p>
-                </li>
-              ))}
-            </ul>
-          )}
-          <form className="comment-form" onSubmit={handlePostComment}>
-            <label htmlFor="newComment" className="visually-hidden">
-              Feedback
-            </label>
-            <textarea
-              id="newComment"
-              rows={2}
-              value={newComment}
-              onChange={(e) => setNewComment(e.target.value)}
-              placeholder={
-                ownerName
-                  ? `Leave feedback for ${ownerName}...`
-                  : "Add a note for the people you shared this with..."
-              }
-            />
-            <button type="submit" className="btn btn-primary btn-sm">
-              Post
-            </button>
-          </form>
-        </>
-      )}
-      
-      <h3 className="detail-section-title">Steps</h3>
-      <ul className="step-list">
-        {tasks.map((task) => {
-          const isSubmit = task.taskType === "submit";
-          const done = Boolean(task.completedAt);
-          return (
-            <Fragment key={task.id}>
-              <li className="step-item">
-                {/* A real checkbox, so keyboard and screen readers work;
-                    it is hidden and drawn as a box with the pencil tick */}
-                <input
-                  id={`step-${task.id}`}
-                  type="checkbox"
-                  className="visually-hidden step-input"
-                  checked={done}
-                  onChange={() => onToggleTask(task.id)}
-                  disabled={readOnly}
-                />
-                <label htmlFor={`step-${task.id}`} className="step-label">
-                  <span className={`step-box${done ? " step-box--done" : ""}`} aria-hidden="true">
-                    {done && <img src={tick} alt="" className="step-tick" />}
-                  </span>
-                  <span className="step-text">{task.title}</span>
-                </label>
-                <span className="step-meta">
-                  {isSubmit && done ? (
-                    <>
-                      Sent {formatDate(task.completedAt)}
-                      {!readOnly && !editingSentDate && (
-                        <>
-                          {" · "}
+                    ) : (
+                      <>
+                        {done ? (
                           <button
                             className="ghost-btn step-change"
                             onClick={openSentDate}
@@ -619,132 +482,170 @@ export default function DetailPanel({
                           >
                             Change ›
                           </button>
-                        </>
-                      )}
-                    </>
-                  ) : done ? (
-                    `done ${formatDate(task.completedAt)}`
-                  ) : isSubmit ? (
-                    "always here"
-                  ) : (
-                    ""
+                        ) : (
+                          <span className="step-meta-always">always here</span>
+                        )}
+                      </>
+                    )}
+                  </li>
+                  {isSubmit && done && editingSentDate && (
+                    <li className="sent-date-box">
+                      <form onSubmit={handleSaveSentDate} noValidate>
+                        <div className="form-field">
+                          <label htmlFor="sentDate">Sent on</label>
+                          <div className="sent-date-row">
+                            <input
+                              id="sentDate"
+                              type="date"
+                              value={sentDateValue}
+                              max={toDateInput(new Date())}
+                              onChange={(e) => {
+                                setSentDateValue(e.target.value);
+                                setSentDateError("");
+                              }}
+                              aria-invalid={sentDateError ? "true" : "false"}
+                              aria-describedby="sentDateHint"
+                              autoFocus
+                            />
+                            <button type="button" className="btn btn-secondary" onClick={() => setSentDateFor(null)}>
+                              Cancel
+                            </button>
+                            <button type="submit" className="btn btn-primary">
+                              Save
+                            </button>
+                          </div>
+                        </div>
+                        {sentDateError && (
+                          <p className="form-error" role="alert">
+                            {sentDateError}
+                          </p>
+                        )}
+                        <p id="sentDateHint" className="sent-date-hint">
+                          {application.deadline
+                            ? "The follow-up reminder is calculated from the deadline. Change the date if you sent it on another day."
+                            : "The follow-up reminder is calculated from this date."}
+                        </p>
+                      </form>
+                    </li>
                   )}
-                </span>
-                {!isSubmit && !readOnly && (
-                  <button
-                    className="ghost-btn ghost-btn--delete"
-                    onClick={() => onDeleteTask(task.id)}
-                    aria-label={`Delete step ${task.title}`}
-                  >
-                    ×
-                  </button>
-                )}
-              </li>
-              {isSubmit && done && editingSentDate && (
-                <li className="sent-date-box">
-                  <form onSubmit={handleSaveSentDate} noValidate>
-                    <div className="form-field">
-                      <label htmlFor="sentDate">Sent on</label>
-                      <div className="sent-date-row">
-                        <input
-                          id="sentDate"
-                          type="date"
-                          value={sentDateValue}
-                          max={toDateInput(new Date())}
-                          onChange={(e) => {
-                            setSentDateValue(e.target.value);
-                            setSentDateError("");
-                          }}
-                          aria-invalid={sentDateError ? "true" : "false"}
-                          aria-describedby="sentDateHint"
-                          autoFocus
-                        />
-                        <button type="button" className="btn btn-secondary" onClick={() => setSentDateFor(null)}>
-                          Cancel
-                        </button>
-                        <button type="submit" className="btn btn-primary">
-                          Save
-                        </button>
-                      </div>
-                    </div>
-                    {sentDateError && (
-                      <p className="form-error" role="alert">
-                        {sentDateError}
+                </Fragment>
+              );
+            })}
+          </ul>
+          
+          {!sentDateFor && (
+            <>
+              {readOnly ? null : showAddStep ? (
+                <div className="add-step-form">
+                  <span className="add-step-input-container">
+                    <span className="input-with-counter">
+                      <input
+                        type="text"
+                        className="add-step-input"
+                        placeholder="Step title..."
+                        value={newStepTitle}
+                        maxLength={60}
+                        onChange={(e) => setNewStepTitle(e.target.value)}
+                        onKeyDown={(e) => e.key === "Enter" && handleAddStep(newStepTitle)}
+                        autoFocus
+                        aria-invalid={taskError ? "true" : "false"}    
+                        aria-describedby={taskError ? "taskError" : undefined}
+                      />
+                      <span className="detail-muted detail-empty char-counter">
+                        {newStepTitle.length} / 60
+                      </span>
+                    </span>
+                    {taskError && (
+                      <p id="taskError" className="form-error">
+                        {taskError}
                       </p>
                     )}
-                    <p id="sentDateHint" className="sent-date-hint">
-                      {application.deadline
-                        ? "The follow-up reminder is calculated from the deadline. Change the date if you sent it on another day."
-                        : "The follow-up reminder is calculated from this date."}
-                    </p>
-                  </form>
-                </li>
-              )}
-            </Fragment>
-          );
-        })}
-      </ul>
+                  </span>
 
-      {readOnly ? null : showAddFile ? (
-        <div className="add-step-form">
-          <br></br>
-        </div>
-      ) : (
-        <button className="ghost-btn" onClick={() => setShowAddFile(true)}>
-          + Add File
-        </button>
+                  <span className="add-step-btn-container">
+                    <button className="btn btn-primary btn-sm" onClick={() => handleAddStep(newStepTitle)}>
+                      Add
+                    </button>
+                    <button
+                      className="ghost-btn"
+                      onClick={() => {
+                        setTaskError("");
+                        setShowAddStep(false);
+                        setNewStepTitle("");
+                      }}
+                    >
+                      Cancel
+                    </button>
+                  </span>
+                </div>
+              ) : (
+                <button className="ghost-btn" onClick={() => {setShowAddStep(true), setTaskError("")}}>
+                  + Add step
+                </button>
+              )}
+            </>
+          )}
+        </>
       )}
 
+      
+      
       {showFeedback && (
         <>
-          <h3 className="detail-section-title">Feedback</h3>
-          {comments.length === 0 ? (
-            <p className="detail-muted feedback-empty">No feedback yet.</p>
-          ) : (
-            <ul className="comment-list">
-              {comments.map((c) => (
-                <li key={c.id} className="comment">
-                  <div className="comment-head">
-                    <strong>{c.authorName}</strong>
-                    <span className="detail-muted">{formatDate(c.createdAt)}</span>
-                    {(isOwner || c.authorId === currentUserId) && (
-                      <button
-                        className="ghost-btn ghost-btn--delete"
-                        onClick={() => setCommentToDelete(c)}
-                        aria-label={`Delete feedback from ${c.authorName}`}
-                      >
-                        ×
-                      </button>
-                    )}
-                  </div>
-                  <p>{c.text}</p>
-                </li>
-              ))}
-            </ul>
+          <span className="collapsible-section-header" onClick={() => setFeedbackCollapsed(!feedbackCollapsed)}>
+            <h3 className="detail-section-title">Feedback</h3>
+          </span>
+          {!feedbackCollapsed && (
+            <>
+              {comments.length === 0 ? (
+                <p className="detail-muted feedback-empty">No feedback yet.</p>
+              ) : (
+                <ul className="comment-list">
+                  {comments.map((c) => (
+                    <li key={c.id} className="comment">
+                      <div className="comment-head">
+                        <strong>{c.authorName}</strong>
+                        <span className="detail-muted">{formatDate(c.createdAt)}</span>
+                        {(isOwner || c.authorId === currentUserId) && (
+                          <button
+                            className="ghost-btn ghost-btn--delete"
+                            onClick={() => setCommentToDelete(c)}
+                            aria-label={`Delete feedback from ${c.authorName}`}
+                          >
+                            ×
+                          </button>
+                        )}
+                      </div>
+                      <p>{c.text}</p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <form className="comment-form" onSubmit={handlePostComment}>
+                <div className="form-field">
+                  <label htmlFor="newComment">Write feedback</label>
+                  <textarea
+                    id="newComment"
+                    rows={2}
+                    value={newComment}
+                    onChange={(e) => setNewComment(e.target.value)}
+                    placeholder={
+                      ownerName
+                        ? `Leave feedback for ${ownerName}...`
+                        : "Add a note for the people you shared this with..."
+                    }
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="btn btn-primary btn-sm"
+                  disabled={newComment.trim() === ""}
+                >
+                  Post
+                </button>
+              </form>
+            </>
           )}
-          <form className="comment-form" onSubmit={handlePostComment}>
-            <div className="form-field">
-              <label htmlFor="newComment">Write feedback</label>
-              <textarea
-                id="newComment"
-                rows={2}
-                value={newComment}
-                onChange={(e) => setNewComment(e.target.value)}
-                placeholder={
-                  ownerName
-                    ? `Leave feedback for ${ownerName}...`
-                    : "Add a note for the people you shared this with..."
-                }
-              />
-            </div>
-            <button
-              type="submit"
-              className="btn btn-primary btn-sm"
-              disabled={newComment.trim() === ""}
-            >
-              Post
-            </button>
-          </form>
         </>
       )}
 
