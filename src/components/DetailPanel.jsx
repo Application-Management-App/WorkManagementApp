@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Fragment, useState, useEffect } from "react";
 import tick from "../assets/tick.svg";
 
 /** All possible application statuses for the status dropdown */
@@ -19,6 +19,18 @@ const formatDate = (d) =>
         year: "numeric",
       })
     : null;
+
+/**
+ * A date as the value of a date field ("2026-10-25"), in local time.
+ *
+ * @param {Date} d
+ * @returns {string}
+ */
+const toDateInput = (d) => {
+  const date = new Date(d);
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+};
 
 /**
  * Right-side panel showing full details of the selected application.
@@ -43,10 +55,13 @@ const formatDate = (d) =>
  * @param {Function} [props.onAddComment] - Add a comment (text)
  * @param {Function} [props.onDeleteComment] - Delete a comment (commentId)
  * @param {string} [props.currentUserId] - Logged-in user, to show delete on own comments
+ * @param {boolean} [props.showFeedback] - The list is shared, so feedback is shown
+ * @param {boolean} [props.isOwner] - My own application: I may delete all feedback on it
  * @param {string|null} [props.ownerName] - Owner's name when viewing a shared list
  * @param {string} [props.backLabel] - Where the mobile back button leads (list name)
  * @param {Array<Object>} [props.lists] - The user's lists, for the list dropdown
  * @param {Function} [props.onListChange] - Move the application (appId, listId or null)
+ * @param {Function} [props.onChangeSentDate] - Change the sent date (taskId, date)
  */
 export default function DetailPanel({
   application,
@@ -63,12 +78,72 @@ export default function DetailPanel({
   onAddComment,
   onDeleteComment,
   currentUserId,
+  showFeedback = false,
+  isOwner = false,
   ownerName = null,
   backLabel = "All applications",
   lists = [],
   onListChange,
+  onChangeSentDate,
 }) {
   const [newStepTitle, setNewStepTitle] = useState("");
+  // Changing the sent date (FR3.7): which application the box is open for,
+  // its value and error. Opening another application closes the box.
+  const [sentDateFor, setSentDateFor] = useState(null);
+  const [sentDateValue, setSentDateValue] = useState("");
+  const [sentDateError, setSentDateError] = useState("");
+  // The comment waiting for "Delete this feedback?" to be confirmed
+  const [commentToDelete, setCommentToDelete] = useState(null);
+
+  // Escape closes the delete question
+  useEffect(() => {
+    if (!commentToDelete) return;
+    function closeOnEscape(e) {
+      if (e.key === "Escape") setCommentToDelete(null);
+    }
+    document.addEventListener("keydown", closeOnEscape);
+    return () => document.removeEventListener("keydown", closeOnEscape);
+  }, [commentToDelete]);
+
+  const editingSentDate = application != null && sentDateFor === application.id;
+  const sentStep = tasks.find((t) => t.taskType === "submit");
+  const sentDate = sentStep?.completedAt ?? null;
+
+  /** Open the box to change the sent date, filled in with the current one */
+  function openSentDate() {
+    setSentDateValue(toDateInput(sentDate));
+    setSentDateError("");
+    setSentDateFor(application.id);
+  }
+
+  /** Check the new sent date, then save it */
+  async function handleSaveSentDate(e) {
+    e.preventDefault();
+    if (sentDateValue === "") {
+      setSentDateError("Choose a date.");
+      return;
+    }
+    const [year, month, day] = sentDateValue.split("-").map(Number);
+    // Midday, so the date stays the same in every time zone
+    const date = new Date(year, month - 1, day, 12);
+    if (date > new Date()) {
+      setSentDateError("The date can't be in the future.");
+      return;
+    }
+    try {
+      await onChangeSentDate(sentStep.id, date);
+      setSentDateFor(null);
+    } catch (err) {
+      setSentDateError(err.message);
+    }
+  }
+
+  /** Delete the comment after "Delete" in the question */
+  async function handleConfirmDelete() {
+    const id = commentToDelete.id;
+    setCommentToDelete(null);
+    await onDeleteComment(id);
+  }
   const [showAddStep, setShowAddStep] = useState(false);
   const [editingStepID, setEditingStepID] = useState("");
 
@@ -505,21 +580,109 @@ export default function DetailPanel({
           </form>
         </>
       )}
-
-      {/* 
-        <h3 className="detail-section-title">Attached Files</h3>
-      <ul className="file-list">
-        {files.length === 0 ? (
-          <p className="detail-muted file-empty">No files yet. Upload your CV or cover letter here</p>
-        ) : (
-          <>
-            {files.map((file) => {
-              return (
-                <></>
-              );
-            })}
-          </> 
-        )}
+      
+      <h3 className="detail-section-title">Steps</h3>
+      <ul className="step-list">
+        {tasks.map((task) => {
+          const isSubmit = task.taskType === "submit";
+          const done = Boolean(task.completedAt);
+          return (
+            <Fragment key={task.id}>
+              <li className="step-item">
+                {/* A real checkbox, so keyboard and screen readers work;
+                    it is hidden and drawn as a box with the pencil tick */}
+                <input
+                  id={`step-${task.id}`}
+                  type="checkbox"
+                  className="visually-hidden step-input"
+                  checked={done}
+                  onChange={() => onToggleTask(task.id)}
+                  disabled={readOnly}
+                />
+                <label htmlFor={`step-${task.id}`} className="step-label">
+                  <span className={`step-box${done ? " step-box--done" : ""}`} aria-hidden="true">
+                    {done && <img src={tick} alt="" className="step-tick" />}
+                  </span>
+                  <span className="step-text">{task.title}</span>
+                </label>
+                <span className="step-meta">
+                  {isSubmit && done ? (
+                    <>
+                      Sent {formatDate(task.completedAt)}
+                      {!readOnly && !editingSentDate && (
+                        <>
+                          {" · "}
+                          <button
+                            className="ghost-btn step-change"
+                            onClick={openSentDate}
+                            aria-label="Change the date the application was sent"
+                          >
+                            Change ›
+                          </button>
+                        </>
+                      )}
+                    </>
+                  ) : done ? (
+                    `done ${formatDate(task.completedAt)}`
+                  ) : isSubmit ? (
+                    "always here"
+                  ) : (
+                    ""
+                  )}
+                </span>
+                {!isSubmit && !readOnly && (
+                  <button
+                    className="ghost-btn ghost-btn--delete"
+                    onClick={() => onDeleteTask(task.id)}
+                    aria-label={`Delete step ${task.title}`}
+                  >
+                    ×
+                  </button>
+                )}
+              </li>
+              {isSubmit && done && editingSentDate && (
+                <li className="sent-date-box">
+                  <form onSubmit={handleSaveSentDate} noValidate>
+                    <div className="form-field">
+                      <label htmlFor="sentDate">Sent on</label>
+                      <div className="sent-date-row">
+                        <input
+                          id="sentDate"
+                          type="date"
+                          value={sentDateValue}
+                          max={toDateInput(new Date())}
+                          onChange={(e) => {
+                            setSentDateValue(e.target.value);
+                            setSentDateError("");
+                          }}
+                          aria-invalid={sentDateError ? "true" : "false"}
+                          aria-describedby="sentDateHint"
+                          autoFocus
+                        />
+                        <button type="button" className="btn btn-secondary" onClick={() => setSentDateFor(null)}>
+                          Cancel
+                        </button>
+                        <button type="submit" className="btn btn-primary">
+                          Save
+                        </button>
+                      </div>
+                    </div>
+                    {sentDateError && (
+                      <p className="form-error" role="alert">
+                        {sentDateError}
+                      </p>
+                    )}
+                    <p id="sentDateHint" className="sent-date-hint">
+                      {application.deadline
+                        ? "The follow-up reminder is calculated from the deadline. Change the date if you sent it on another day."
+                        : "The follow-up reminder is calculated from this date."}
+                    </p>
+                  </form>
+                </li>
+              )}
+            </Fragment>
+          );
+        })}
       </ul>
 
       {readOnly ? null : showAddFile ? (
@@ -532,10 +695,92 @@ export default function DetailPanel({
         </button>
       )}
 
+      {showFeedback && (
+        <>
+          <h3 className="detail-section-title">Feedback</h3>
+          {comments.length === 0 ? (
+            <p className="detail-muted feedback-empty">No feedback yet.</p>
+          ) : (
+            <ul className="comment-list">
+              {comments.map((c) => (
+                <li key={c.id} className="comment">
+                  <div className="comment-head">
+                    <strong>{c.authorName}</strong>
+                    <span className="detail-muted">{formatDate(c.createdAt)}</span>
+                    {(isOwner || c.authorId === currentUserId) && (
+                      <button
+                        className="ghost-btn ghost-btn--delete"
+                        onClick={() => setCommentToDelete(c)}
+                        aria-label={`Delete feedback from ${c.authorName}`}
+                      >
+                        ×
+                      </button>
+                    )}
+                  </div>
+                  <p>{c.text}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+          <form className="comment-form" onSubmit={handlePostComment}>
+            <div className="form-field">
+              <label htmlFor="newComment">Write feedback</label>
+              <textarea
+                id="newComment"
+                rows={2}
+                value={newComment}
+                onChange={(e) => setNewComment(e.target.value)}
+                placeholder={
+                  ownerName
+                    ? `Leave feedback for ${ownerName}...`
+                    : "Add a note for the people you shared this with..."
+                }
+              />
+            </div>
+            <button
+              type="submit"
+              className="btn btn-primary btn-sm"
+              disabled={newComment.trim() === ""}
+            >
+              Post
+            </button>
+          </form>
+        </>
+      )}
 
-
-
-      */}
+      {commentToDelete && (
+        <div
+          className="share-backdrop"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setCommentToDelete(null);
+          }}
+        >
+          <section
+            className="share-box share-dialog"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="deleteFeedbackTitle"
+            aria-describedby="deleteFeedbackText"
+          >
+            <h3 id="deleteFeedbackTitle">
+              {commentToDelete.authorId === currentUserId
+                ? "Delete your feedback?"
+                : `Delete feedback from ${commentToDelete.authorName}?`}
+            </h3>
+            <p id="deleteFeedbackText" className="dialog-text">
+              It is removed for everyone who can see this list.
+            </p>
+            <div className="dialog-buttons">
+              <button className="btn btn-secondary" onClick={() => setCommentToDelete(null)} autoFocus>
+                Cancel
+              </button>
+              <button className="btn btn-danger" onClick={handleConfirmDelete}>
+                Delete
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
 
       {application.postingText && (
         <>

@@ -109,6 +109,19 @@ export async function toggleTaskComplete(taskId) {
 }
 
 /**
+ * Change the date a done step was completed. Used to correct the date the
+ * application was sent (FR3.7), which the follow-up reminder is based on.
+ *
+ * @param {string} taskId - Parse object ID of the task
+ * @param {Date} date - The new date
+ */
+export async function setCompletedDate(taskId, date) {
+  const task = await new Parse.Query("Task").get(taskId);
+  task.set("completedAt", date);
+  await task.save();
+}
+
+/**
  * Permanently delete a task from the database.
  *
  * @param {string} taskId - Parse object ID of the task to delete

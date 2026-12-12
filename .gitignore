@@ -8,6 +8,8 @@ node_modules/
 dist/
 dist-ssr/
 *.local
+# b4a needs this file to know which Back4App app to deploy to
+!backend/.parse.local
 
 # Environment variables (contains API keys)
 .env

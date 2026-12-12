@@ -1,0 +1,10 @@
+{
+  "applications": {
+    "Application-Management-App": {
+      "applicationId": "B5HnjwByfcseN4kxNM6NA3PM5GkXntYwQffvySB7"
+    },
+    "_default": {
+      "link": "Application-Management-App"
+    }
+  }
+}

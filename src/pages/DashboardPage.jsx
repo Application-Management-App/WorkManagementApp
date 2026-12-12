@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import {
   getApplications,
   getApplicationsInList,
@@ -13,6 +13,7 @@ import {
   updateTaskTitle,
   getTasksByApplication,
   getSentDates,
+  setCompletedDate,
   createTask,
   toggleTaskComplete,
   deleteTask,
@@ -24,6 +25,7 @@ import AddApplicationForm from "../components/AddApplicationForm.jsx";
 import ListsPanel from "../components/ListsPanel.jsx";
 import SettingsPanel from "../components/SettingsPanel.jsx";
 import ShareBox from "../components/ShareBox.jsx";
+import Toast from "../components/Toast.jsx";
 import underline from "../assets/underline.svg";
 import { buildReminders, DEFAULT_REMINDER_SETTINGS } from "../utilities/reminders.js";
 import { getComments, addComment, deleteComment } from "../services/commentService.js";
@@ -31,6 +33,20 @@ import { getMyLists, createList, getSharedWithMe, deleteList, updateList, findUn
 import { migrateCompanyNameData, migrateContactPersonData } from "../services/migrateData.js";
 import ConfirmationOverlay from "../components/ConfirmationOverlay.jsx";
 import { getReminderSettings, saveReminderSettings } from "../services/settingsService.js";
+
+/**
+ * The applications shown for a list: all of them (null), the ones in no
+ * list ("unsorted"), or the ones in one list.
+ *
+ * @param {Array<Object>} apps - The user's applications
+ * @param {string|null} listId - List id, "unsorted" or null
+ * @returns {Array<Object>}
+ */
+function appsInList(apps, listId) {
+  if (listId === null) return apps;
+  if (listId === "unsorted") return apps.filter((app) => app.listId === null);
+  return apps.filter((app) => app.listId === listId);
+}
 
 /**
  * Main dashboard page — the single top-level page component.
@@ -63,6 +79,8 @@ export default function DashboardPage({ user, onLogout }) {
   // A list someone shared with me that is open right now (view only), or null
   const [sharedList, setSharedList] = useState(null);
   const [sharedApps, setSharedApps] = useState([]);
+  // Short message at the bottom of the screen (null: none)
+  const [toast, setToast] = useState(null);
   // Is the share pop-up open on the list page?
   const [showShare, setShowShare] = useState(false);
   // The "Share list" button, so focus can go back to it when the pop-up closes
@@ -302,6 +320,22 @@ export default function DashboardPage({ user, onLogout }) {
       await updateApplication(applicationId, { listId });
       const apps = await getApplications();
       setApplications(apps);
+      // Inside a list, the moved application may no longer belong to it:
+      // show the list's first application (or none), and on mobile go back
+      // to the list instead of staying on an application that left it
+      const inList = appsInList(apps, activeListId);
+      if (!inList.some((app) => app.id === applicationId)) {
+        const next = inList[0] ?? null;
+        setSelectedApp(next);
+        setMobileDetailOpen(false);
+        if (next) {
+          await refreshSelectedTasks(next.id);
+        } else {
+          setSelectedTasks([]);
+          setComments([]);
+        }
+        return;
+      }
       const updated = apps.find((a) => a.id === applicationId);
       if (updated) setSelectedApp(updated);
     } catch (err) {
@@ -358,6 +392,19 @@ export default function DashboardPage({ user, onLogout }) {
     } catch (err) {
       console.error("Failed to toggle task:", err);
     }
+  }
+
+  /**
+   * Change the date the selected application was sent (FR3.7), then
+   * reload its steps and the reminders, which depend on that date.
+   *
+   * @param {string} taskId - The "Application sent" step
+   * @param {Date} date - The new sent date
+   */
+  async function handleChangeSentDate(taskId, date) {
+    await setCompletedDate(taskId, date);
+    await refreshSelectedTasks(selectedApp.id);
+    await refreshReminders(applications);
   }
 
   /**
@@ -634,6 +681,9 @@ export default function DashboardPage({ user, onLogout }) {
     shareButtonRef.current?.focus();
   }
 
+  /** Hide the toast */
+  const handleCloseToast = useCallback(() => setToast(null), []);
+
   /** After sharing or stopping, reload my lists so "Shared with" is up to date */
   async function handleSharingChanged() {
     setLists(await getMyLists());
@@ -645,10 +695,26 @@ export default function DashboardPage({ user, onLogout }) {
    *
    * @param {string|null} listId - List id or null for all
    */
-  function handleOpenList(listId) {
+  async function handleOpenList(listId) {
     setShowShare(false);
     setActiveListId(listId);
     setShowLists(false);
+    // Keep the open application if it is in this list, otherwise show the
+    // list's first application (or none), never one from another list
+    const inList = appsInList(applications, listId);
+    if (selectedApp && inList.some((app) => app.id === selectedApp.id)) return;
+    const first = inList[0] ?? null;
+    setSelectedApp(first);
+    try {
+      if (first) {
+        await refreshSelectedTasks(first.id);
+      } else {
+        setSelectedTasks([]);
+        setComments([]);
+      }
+    } catch (err) {
+      handleError(err, "Failed to load the application:");
+    }
   }
 
   /** Cancel the add form and close it on mobile */
@@ -666,11 +732,7 @@ export default function DashboardPage({ user, onLogout }) {
   const isUnsorted = thisList?.isDefault;
 
   // Applications shown on the start screen, depending on the opened list
-  const visibleApps = sharedList
-    ? sharedApps
-    : activeListId === null
-      ? applications
-      : applications.filter((app) => app.listId === activeListId)
+  const visibleApps = sharedList ? sharedApps : appsInList(applications, activeListId);
 
   const title = sharedList
     ? sharedList.name
@@ -683,6 +745,11 @@ export default function DashboardPage({ user, onLogout }) {
   // The own list that is open (not All, not Unsorted, not shared with me):
   // only then the title row gets "Share list" and the "Shared with" line
   const activeList = canListBeDeleted ? thisList : null;
+
+  // Feedback only shows once the application's list is shared:
+  // always in a list shared with me, in my own lists when it has members
+  const selectedList = selectedApp ? lists.find((list) => list.id === selectedApp.listId) : null;
+  const feedbackShown = sharedList !== null || (selectedList?.memberNames?.length ?? 0) > 0;
 
   // Decide what to show in the right panel based on current mode
   let rightPanel;
@@ -730,6 +797,9 @@ export default function DashboardPage({ user, onLogout }) {
         onDeleteComment={handleDeleteComment}
         currentUserId={user.id}
         ownerName={sharedList ? sharedList.ownerName : null}
+        showFeedback={feedbackShown}
+        onChangeSentDate={handleChangeSentDate}
+        isOwner={sharedList === null}
         backLabel={title}
       />
     );
@@ -965,8 +1035,15 @@ export default function DashboardPage({ user, onLogout }) {
 
       {/* Share pop-up over the list page (wireframes 05f, 05f2) */}
       {mainView === "apps" && activeList && showShare && (
-        <ShareBox list={activeList} onChange={handleSharingChanged} onClose={handleCloseShare} />
+        <ShareBox
+          list={activeList}
+          onChange={handleSharingChanged}
+          onClose={handleCloseShare}
+          onToast={setToast}
+        />
       )}
+
+      {toast && <Toast message={toast} onClose={handleCloseToast} />}
     </div>
   );
 }
