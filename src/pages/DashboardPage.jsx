@@ -761,8 +761,34 @@ export default function DashboardPage({ user, onLogout }) {
         {overlayPanel}
       </div>
 
+      <nav className="top-bar top-bar-fixed">
+        {showLists || showSettings ? (
+          <button className="btn btn-secondary" onClick={handleShowAll}>
+            ‹ All applications
+          </button>
+        ) : activeListId !== null || sharedList ? (
+          <button className="btn btn-secondary" onClick={handleBackToLists}>
+            ‹ My lists
+          </button>
+        ) : (
+          <button className="btn btn-secondary" onClick={() => setShowLists(true)}>
+            My lists ›
+          </button>
+        )}
+        {!showSettings && (
+          <button
+            className="account-button"
+            onClick={handleShowSettings}
+            aria-label={`Settings, logged in as ${user.username}`}
+            title={`Logged in as ${user.username}`}
+          >
+            {user.username.charAt(0).toUpperCase()}
+          </button>
+        )}
+      </nav>
+
       <header className="header-band">
-        <nav className="top-bar">
+        {/*<nav className="top-bar">
           {showLists || showSettings ? (
             <button className="btn btn-secondary" onClick={handleShowAll}>
               ‹ All applications
@@ -776,7 +802,6 @@ export default function DashboardPage({ user, onLogout }) {
               My lists ›
             </button>
           )}
-          {/* Initials circle = who is logged in; opens Settings */}
           {!showSettings && (
             <button
               className="account-button"
@@ -787,7 +812,8 @@ export default function DashboardPage({ user, onLogout }) {
               {user.username.charAt(0).toUpperCase()}
             </button>
           )}
-        </nav>
+        
+        </nav>*/}
         {!editList ? (
           <>
             <div className="page-title">
@@ -830,15 +856,20 @@ export default function DashboardPage({ user, onLogout }) {
           <form className="new-list-form" onSubmit={handleEditList}>
             <div className="form-field">
               <label htmlFor="newList">{`Rename ${pageTitle}`}</label>
-              <input
-                id="newList"
-                type="text"
-                value={newListName}
-                maxLength={60}
-                onChange={(e) => setNewListName(e.target.value)}
-                placeholder="e.g. Design jobs"
-                aria-invalid={error ? "true" : "false"}
-              />
+              <span className="input-with-counter">
+                <input
+                  id="newList"
+                  type="text"
+                  value={newListName}
+                  maxLength={60}
+                  onChange={(e) => setNewListName(e.target.value)}
+                  placeholder="e.g. Design jobs"
+                  aria-invalid={error ? "true" : "false"}
+                />
+                <span className="detail-muted detail-empty char-counter">
+                  {newListName.length} / 60
+                </span>
+              </span>
             </div>
             {error && (
               <p className="form-error" role="alert">
@@ -930,6 +961,7 @@ export default function DashboardPage({ user, onLogout }) {
             not to My lists or Settings */}
         {mainView === "apps" && rightPanel}
       </div>
+      <div className="footer-band"></div>
 
       {/* Share pop-up over the list page (wireframes 05f, 05f2) */}
       {mainView === "apps" && activeList && showShare && (

@@ -42,6 +42,10 @@
   --shadow-pressed: inset 4px 4px 0 rgba(41, 37, 33, 0.55);
   /* Keyboard focus: cream gap, then a charcoal ring */
   --focus-ring: 0 0 0 3px var(--cream), 0 0 0 5px var(--charcoal);
+
+  /* Spacing above header when using fixed top-bar */
+  --header-top-padding: 65px;
+  --details-header-top-padding: 50px;
 }
 
 /* ============================================================
@@ -127,7 +131,7 @@ body {
    with the pencil underline, and the reminders (like Test_Screen in Figma) */
 .header-band {
   background: var(--periwinkle);
-  padding: calc(var(--space-4) + env(safe-area-inset-top, 0px)) var(--space-4) var(--space-5);
+  padding: calc(var(--space-4) + env(safe-area-inset-top, 0px) + var(--header-top-padding)) var(--space-4) var(--space-5);
   margin: 0 calc(-1 * var(--space-4)) var(--space-6);
   display: flex;
   flex-direction: column;
@@ -149,8 +153,18 @@ body {
 /* Top navigation bar inside the header band */
 .top-bar, .dashboard-header {
   display: flex;
+  flex-direction: row;
   justify-content: space-between;
   align-items: center;
+}
+.top-bar-fixed {
+  background: var(--periwinkle);
+  padding: calc(var(--space-4) + env(safe-area-inset-top, 0px)) var(--space-4) var(--space-4);
+  margin: 0 calc(-1 * var(--space-4)) 0;
+  position: fixed;
+  top: 0;
+  width: 100%;
+  z-index: 500;
 }
 
 /* Dashboard section headings */
@@ -158,8 +172,20 @@ body {
 .section-title       { margin-bottom: var(--space-3); }
 
 /* Detail panel hidden by default on mobile (shown via .mobile-detail-open) */
-.detail-panel { display: none; }
-.detail-back { display: none; }
+.detail-panel, .detail-back, .detail-panel-top-bar-fixed { display: none; }
+
+
+.footer-band {
+  padding: calc(var(--space-4) + env(safe-area-inset-top, 0px) + var(--header-top-padding)) var(--space-4) var(--space-2);
+  margin: 0 calc(-1 * var(--space-4)) 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+
+  height: 80px;
+  padding: var(--space-4);
+  margin-top: var(--space-2);
+}
 
 /* ============================================================
    Buttons — primary, secondary, danger, small variants
@@ -244,6 +270,9 @@ body {
   margin-bottom: var(--space-2);
   cursor: pointer;
 }
+.card-container {
+  margin-bottom: var(--space-4);
+}
 
 @media (hover: hover) {
   .card:hover  { border-color: var(--charcoal); }
@@ -295,6 +324,7 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
+  margin-top: var(--details-header-top-padding);
   margin-bottom: var(--space-4);
 }
 
@@ -349,10 +379,11 @@ body {
   align-items: flex-start;
   gap: var(--space-3);
   border-bottom: 1px solid var(--line);
-  padding: var(--space-3) 0 0 0;
+  padding: var(--space-4) 0 var(--space-1) 0;
 }
 
-.step-item:last-child { border-bottom: none; }
+.step-item:first-child { padding-top: var(--space-1); }
+.step-item:last-child { border-bottom: none; padding-bottom: var(--space-2); }
 
 /* Step (hand-in 3): a real checkbox, drawn as a 24 px box with an indigo
    border; ticked = light fill plus the pencil tick. The whole label is the
@@ -366,7 +397,7 @@ body {
   cursor: pointer;
 }
 .step-box-area {
-  max-width: 44px; max-height: 44px; display: flex; justify-content: center; align-items: center;
+  max-width: 44px; max-height: 44px; display: flex; justify-content: center; align-items: center; margin-top: -12px;
 }
 .step-box {
   position: relative;
@@ -375,8 +406,6 @@ body {
   background: var(--card);
   border: 2px solid var(--indigo);
   border-radius: var(--radius-sm);
-  margin-bottom: auto;
-  margin-top: 2px;
 }
 .step-box--done { background: var(--check-tint); }
 .step-tick { position: absolute; left: -1px; top: -5px; width: 26px; height: 26px; max-width: none; }
@@ -468,17 +497,18 @@ body {
   flex-direction: row;
   align-items: center;
   width: 100%;
+  position: relative;
 }
 .input-with-counter input {
   width: 100%;
-  padding-right: 70px;
+  padding-right: 60px;
   box-sizing: border-box;
 }
 .char-counter {     
   position: absolute;
   pointer-events: none;
   user-select: none;
-  right: 60px;
+  right: var(--space-3);
 }
 
 .form-field textarea,
@@ -551,6 +581,7 @@ body {
 
 /* Mobile: full-screen detail panel replaces the dashboard */
 @media (max-width: 1023px) {
+  .mobile-detail-open .top-bar-fixed,
   .mobile-detail-open .header-band,
   .mobile-detail-open .dashboard { display: none; }
 
@@ -560,10 +591,21 @@ body {
     border-radius: var(--radius-lg);
     padding: var(--space-5);
   }
+  .mobile-detail-open .detail-panel-top-bar-fixed {
+    display: inline-block;
+    position: fixed;
+    z-index: 500;
+    top: 0; left: 0; right: 0;
+    margin: 0 var(--space-4);
+    padding: var(--space-2) var(--space-5) 0;
+    background-color: var(--card);
+    border-bottom: 1px solid var(--border);
+    border-top-right-radius: var(--radius-lg); border-top-left-radius: var(--radius-lg);
+  }
 
   .mobile-detail-open .detail-back {
     display: inline-block;
-    margin-bottom: var(--space-3);
+    height: 44px;
     font-weight: 600;
     color: var(--charcoal);
   }
@@ -575,10 +617,10 @@ body {
 @media (min-width: 1024px) {
   .btn-add { position: static; }
 
-  .header-band { padding: var(--space-5); }
+  .header-band, .top-bar-fixed, .footer-band { padding: var(--space-5); }
 
   /* Two-column layout: application list + detail panel */
-  .dashboard-container { display: flex; gap: var(--space-6); }
+  .dashboard-container { display: flex; gap: var(--space-6); ; }
   .dashboard           { flex: 1; min-width: 0; }
 
   /* Detail panel as sticky sidebar */
@@ -595,7 +637,7 @@ body {
   }
 
   /* Hide mobile back button on desktop */
-  .detail-back { display: none !important; }
+  .detail-back, .detail-panel-top-bar-fixed { display: none !important; }
 
 }
 
@@ -705,6 +747,7 @@ html, body { overflow-x: hidden; }
 .dashboard .section-title { margin-top: var(--space-5); }
 .dashboard .section-title:first-child { margin-top: 0; }
 .list-card { cursor: default; }
+.list-card
 .list-open {
   flex: 1;
   min-width: 0;
@@ -826,7 +869,15 @@ html, body { overflow-x: hidden; }
   .page-layout { padding: 0 var(--space-7) var(--space-7); }
   .header-band {
     margin: 0 calc(-1 * var(--space-7)) var(--space-6);
+    padding: calc(var(--space-6) + var(--header-top-padding)) var(--space-7) var(--space-5);
+  }
+  .top-bar-fixed {
+    margin: 0 calc(-1 * var(--space-7)) var(--space-6);
     padding: var(--space-6) var(--space-7) var(--space-5);
+  }
+  .footer-band {
+    margin: 0 calc(-1 * var(--space-7)) 0;
+    padding: var(--space-6) var(--space-7) var(--space-2);
   }
 }
 

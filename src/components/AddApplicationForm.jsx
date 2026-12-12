@@ -149,9 +149,11 @@ export default function AddApplicationForm({ initialData, onSubmit, onCancel, on
   return (
     <aside className="detail-panel">
       {onBack && (
-        <button className="ghost-btn detail-back" onClick={onBack}>
-          ‹ {backLabel}
-        </button>
+        <span className="detail-panel-top-bar-fixed">
+          <button className="ghost-btn detail-back" onClick={onBack}>
+            ‹ {backLabel}
+          </button>
+        </span>
       )}
 
       <div className="detail-header">
@@ -236,16 +238,18 @@ export default function AddApplicationForm({ initialData, onSubmit, onCancel, on
 
         <div className="form-field">
           <label htmlFor="jobTitle">Job title</label>
-          <input
-            id="jobTitle"
-            type="text"
-            value={jobTitle}
-            maxLength={100}
-            onChange={(e) => setJobTitle(e.target.value)}
-            placeholder="e.g. Frontend Developer"
-          />
-          <span className="detail-muted detail-empty char-counter">
-            {companyName.length} / 100
+          <span className="input-with-counter">
+            <input
+              id="jobTitle"
+              type="text"
+              value={jobTitle}
+              maxLength={60}
+              onChange={(e) => setJobTitle(e.target.value)}
+              placeholder="e.g. Frontend Developer"
+            />
+            <span className="detail-muted detail-empty char-counter">
+              {jobTitle.length} / 60
+            </span>
           </span>
         </div>
 
@@ -274,18 +278,23 @@ export default function AddApplicationForm({ initialData, onSubmit, onCancel, on
         <h3 className="detail-section-title">Contact Person</h3>
         <div className="form-field">
           <label htmlFor="contactName">Contact Name</label>
-          <input
-            id="contactName"
-            type="text"
-            value={contactName}
-            maxLength={40}
-            onChange={(e) => { setContactName(e.target.value); if (!contactNameFieldFocused) setContactNameFieldFocused(true)}}
-            onFocus={() => {setContactNameFieldFocused(
-                            filteredContacts.length > 1 ? true : filteredContacts[0]?.contactName !== contactName
-                          );}}
-            onBlur={() => setTimeout(() => setContactNameFieldFocused(false), 100)}
-            placeholder="e.g. Jan"
-          />
+          <span className="input-with-counter">
+            <input
+              id="contactName"
+              type="text"
+              value={contactName}
+              maxLength={40}
+              onChange={(e) => { setContactName(e.target.value); if (!contactNameFieldFocused) setContactNameFieldFocused(true)}}
+              onFocus={() => {setContactNameFieldFocused(
+                              filteredContacts.length > 1 ? true : filteredContacts[0]?.contactName !== contactName
+                            );}}
+              onBlur={() => setTimeout(() => setContactNameFieldFocused(false), 100)}
+              placeholder="e.g. Jan"
+            />
+            <span className="detail-muted detail-empty char-counter">
+              {contactName.length} / 40
+            </span>
+          </span>
 
           {contactNameFieldFocused && filteredContacts.length > 0 && (
             <>
@@ -351,26 +360,36 @@ export default function AddApplicationForm({ initialData, onSubmit, onCancel, on
 
         <div className="form-field">
           <label htmlFor="contactEmail">Email</label>
-          <input
-            id="contactEmail"
-            type="text"
-            value={contactEmail}
-            maxLength={60}
-            onChange={(e) => setContactEmail(e.target.value)}
-            placeholder="e.g. jan@mail.com"
-          />
+          <span className="input-with-counter">
+            <input
+              id="contactEmail"
+              type="text"
+              value={contactEmail}
+              maxLength={40}
+              onChange={(e) => setContactEmail(e.target.value)}
+              placeholder="e.g. jan@mail.com"
+            />
+            <span className="detail-muted detail-empty char-counter">
+              {contactEmail.length} / 40
+            </span>
+          </span>
         </div>
 
         <div className="form-field">
           <label htmlFor="contactPhoneNumber">Phone Number</label>
-          <input
-            id="contactPhoneNumber"
-            type="text"
-            value={contactPhoneNumber}
-            maxLength={20}
-            onChange={(e) => setContactPhoneNumber(e.target.value)}
-            placeholder="e.g. +45 00 00 00 00"
-          />
+          <span className="input-with-counter">
+            <input
+              id="contactPhoneNumber"
+              type="text"
+              value={contactPhoneNumber}
+              maxLength={20}
+              onChange={(e) => setContactPhoneNumber(e.target.value)}
+              placeholder="e.g. +45 00 00 00 00"
+            />
+            <span className="detail-muted detail-empty char-counter">
+              {contactPhoneNumber.length} / 20
+            </span>
+          </span>
         </div>
 
         <h3 className="detail-section-title">Extra</h3>

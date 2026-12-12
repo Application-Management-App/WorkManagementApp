@@ -170,9 +170,11 @@ export default function DetailPanel({
   return (
     <aside className="detail-panel">
       {onBack && (
-        <button className="ghost-btn detail-back" onClick={onBack}>
-          ‹ {backLabel}
-        </button>
+        <span className="detail-panel-top-bar-fixed">
+          <button className="ghost-btn detail-back" onClick={onBack}>
+            ‹ {backLabel}
+          </button>
+        </span>
       )}
 
       <div className="detail-header">
@@ -335,17 +337,24 @@ export default function DetailPanel({
               
               {editingStepID === task.id && !isSubmit && !readOnly && !showAddStep ? (
                 <span className="add-step-input-container">
-                  <input
-                    type="text"
-                    className="add-step-input"
-                    placeholder="Step title..."
-                    value={newStepTitle}
-                    maxLength={60}
-                    onChange={(e) => setNewStepTitle(e.target.value)}
-                    onKeyDown={(e) => {if (e.key === "Enter") {handleSaveStepEdits(task.id)} else if (e.key === "Escape") {handleCancelEditStep()}}}
-                    onBlur={(e) => handleSaveStepEdits(task.id)}
-                    autoFocus
-                  />
+                  <span className="input-with-counter">
+                    <input
+                      type="text"
+                      className="add-step-input"
+                      placeholder="Step title..."
+                      value={newStepTitle}
+                      maxLength={60}
+                      onChange={(e) => setNewStepTitle(e.target.value)}
+                      onKeyDown={(e) => {if (e.key === "Enter") {handleSaveStepEdits(task.id)} else if (e.key === "Escape") {handleCancelEditStep()}}}
+                      onBlur={(e) => handleSaveStepEdits(task.id)}
+                      autoFocus
+                      aria-invalid={taskError ? "true" : "false"}    
+                      aria-describedby={taskError ? "taskError" : undefined}
+                    />
+                    <span className="detail-muted detail-empty char-counter">
+                      {newStepTitle.length} / 60
+                    </span>
+                  </span>
                   {taskError && (
                     <p id="taskError" className="form-error">
                       {taskError}
@@ -378,18 +387,23 @@ export default function DetailPanel({
       {readOnly ? null : showAddStep ? (
         <div className="add-step-form">
           <span className="add-step-input-container">
-            <input
-              type="text"
-              className="add-step-input"
-              placeholder="Step title..."
-              value={newStepTitle}
-              maxLength={60}
-              onChange={(e) => setNewStepTitle(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && handleAddStep(newStepTitle)}
-              autoFocus
-              aria-invalid={taskError ? "true" : "false"}    
-              aria-describedby={taskError ? "taskError" : undefined}
-            />
+            <span className="input-with-counter">
+              <input
+                type="text"
+                className="add-step-input"
+                placeholder="Step title..."
+                value={newStepTitle}
+                maxLength={60}
+                onChange={(e) => setNewStepTitle(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && handleAddStep(newStepTitle)}
+                autoFocus
+                aria-invalid={taskError ? "true" : "false"}    
+                aria-describedby={taskError ? "taskError" : undefined}
+              />
+              <span className="detail-muted detail-empty char-counter">
+                {newStepTitle.length} / 60
+              </span>
+            </span>
             {taskError && (
               <p id="taskError" className="form-error">
                 {taskError}

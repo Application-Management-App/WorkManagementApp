@@ -15,7 +15,7 @@ const countText = (n) => `${n} application${n === 1 ? "" : "s"}`;
  */
 function ListRow({ name, meta, onOpenRow, children }) {
   return (
-    <div className="card list-card">
+    <div className={`card list-card`}>
       <button className="list-open" onClick={onOpenRow}>
         <span className="list-name">{name}</span>
         <span className="text-meta">{meta}</span>
@@ -78,15 +78,20 @@ export default function ListsPanel({ lists, applications, onOpen, onCreate, shar
         <form className="new-list-form" onSubmit={handleCreate}>
           <div className="form-field">
             <label htmlFor="newList">Name of the new list</label>
-            <input
-              id="newList"
-              type="text"
-              value={newName}
-              maxLength={60}
-              onChange={(e) => setNewName(e.target.value)}
-              placeholder="e.g. Design jobs"
-              aria-invalid={error ? "true" : "false"}
-            />
+            <span className="input-with-counter">
+              <input
+                id="newList"
+                type="text"
+                value={newName}
+                maxLength={60}
+                onChange={(e) => setNewName(e.target.value)}
+                placeholder="e.g. Design jobs"
+                aria-invalid={error ? "true" : "false"}
+              />
+              <span className="detail-muted detail-empty char-counter">
+                {newName.length} / 60
+              </span>
+            </span>
           </div>
           {error && (
             <p className="form-error" role="alert">
@@ -101,28 +106,33 @@ export default function ListsPanel({ lists, applications, onOpen, onCreate, shar
           </div>
         </form>
       )}
-      <ListRow name="All applications" meta={countText(applications.length)} onOpenRow={() => onOpen(null)} />
-      <ListRow name="Unsorted" meta={countText(countIn(null))} onOpenRow={() => onOpen("unsorted")} />
-      {lists.map((list) => (
-        <ListRow
-          key={list.id}
-          name={list.name}
-          meta={countText(countIn(list.id))}
-          onOpenRow={() => onOpen(list.id)}
-        >
-          {list.memberNames?.length > 0 && (
-            <span className="avatars" title={`Shared with ${list.memberNames.join(", ")}`}>
-              {list.memberNames.map((name) => (
-                <span key={name} className="avatar" aria-hidden="true">
-                  {name.charAt(0).toUpperCase()}
-                </span>
-              ))}
-              <span className="visually-hidden">Shared with {list.memberNames.join(", ")}</span>
-            </span>
-          )}
-        </ListRow>
-      ))}
-
+      <div className="card-container">
+        <ListRow name="All applications" meta={countText(applications.length)} onOpenRow={() => onOpen(null)} />
+        <ListRow name="Unsorted" meta={countText(countIn(null))} onOpenRow={() => onOpen("unsorted")} />
+      </div>
+      
+      <div className="card-container">
+        {lists.map((list) => (
+          <ListRow
+            key={list.id}
+            name={list.name}
+            meta={countText(countIn(list.id))}
+            onOpenRow={() => onOpen(list.id)}
+          >
+            {list.memberNames?.length > 0 && (
+              <span className="avatars" title={`Shared with ${list.memberNames.join(", ")}`}>
+                {list.memberNames.map((name) => (
+                  <span key={name} className="avatar" aria-hidden="true">
+                    {name.charAt(0).toUpperCase()}
+                  </span>
+                ))}
+                <span className="visually-hidden">Shared with {list.memberNames.join(", ")}</span>
+              </span>
+            )}
+          </ListRow>
+        ))}
+      </div>
+      
       <h2 className="section-title">Shared with me</h2>
       {sharedLists.length === 0 ? (
         <p className="text-meta">Nobody has shared a list with you yet.</p>
