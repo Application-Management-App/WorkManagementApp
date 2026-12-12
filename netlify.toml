@@ -1,0 +1,7 @@
+# Netlify build settings. Everything not set here keeps the values from the Netlify dashboard.
+
+[build.environment]
+  # backend/.parse.local tells b4a which Back4App app to deploy Cloud Code to.
+  # It holds the Parse app ID, which the app already sends to every browser,
+  # so the secret scan should not stop the build because of this file.
+  SECRETS_SCAN_OMIT_PATHS = "backend/.parse.local"
