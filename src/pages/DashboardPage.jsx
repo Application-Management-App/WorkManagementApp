@@ -216,20 +216,28 @@ export default function DashboardPage({ user, onLogout }) {
       const shared = await getSharedWithMe();
       setSharedLists(shared);
       await refreshReminders(apps);
+
+      let refreshedSharedApps = [];
+      let currentlyInsideSharedList = false;
       if (sharedList) {
+        currentlyInsideSharedList = shared.some((list) => list.id === sharedList.id);
         if (shared.some((list) => list.id === sharedList.id)) {
-          setSharedApps(await getApplicationsInList(sharedList.id));
-          //update
-          const updated = sharedApps.find((sa) => sa.id === selectedApp.id);
-          if (updated) setSelectedApp(updated);
+          refreshedSharedApps = await getApplicationsInList(sharedList?.id)
+          setSharedApps(refreshedSharedApps);
         } else {
           // The owner stopped sharing: leave the list instead of showing it empty
           handleLeaveShared();
           return;
         }
       }
-      if (selectedApp) await refreshSelectedTasks(selectedApp.id);
-      console.log("refresh");
+
+      if (selectedApp) {
+        const updated = apps.find((a) => a.id === selectedApp?.id) || refreshedSharedApps.find((sa) => sa.id === selectedApp?.id);
+        if (sharedList)
+
+        setSelectedApp(updated || null);
+        await refreshSelectedTasks(selectedApp.id);
+      };
     } catch (err) {
       handleError(err, "Failed to refresh:");
     }
