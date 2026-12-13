@@ -215,15 +215,15 @@ export default function DashboardPage({ user, onLogout }) {
       setLists(await getMyLists());
       const shared = await getSharedWithMe();
       setSharedLists(shared);
+
       await refreshReminders(apps);
 
-      let refreshedSharedApps = [];
-      let currentlyInsideSharedList = false;
+      let refreshedApps = apps;
       if (sharedList) {
-        currentlyInsideSharedList = shared.some((list) => list.id === sharedList.id);
-        if (shared.some((list) => list.id === sharedList.id)) {
-          refreshedSharedApps = await getApplicationsInList(sharedList?.id)
-          setSharedApps(refreshedSharedApps);
+        const listStillShared = shared.some((list) => list.id === sharedList.id);   // Check if the list is still shared with me 
+        if (listStillShared) {
+          refreshedApps = await getApplicationsInList(sharedList.id);
+          if (refreshedApps) setSharedApps(refreshedApps);
         } else {
           // The owner stopped sharing: leave the list instead of showing it empty
           handleLeaveShared();
@@ -232,11 +232,10 @@ export default function DashboardPage({ user, onLogout }) {
       }
 
       if (selectedApp) {
-        const updated = apps.find((a) => a.id === selectedApp?.id) || refreshedSharedApps.find((sa) => sa.id === selectedApp?.id);
-        if (sharedList)
-
+        let updated = refreshedApps.find((a) => a.id === selectedApp?.id);  // Check if current app is in the list
+        if (!updated && sharedList) await handleOpenShared(sharedList); 
         setSelectedApp(updated || null);
-        await refreshSelectedTasks(selectedApp.id);
+        if (selectedApp) await refreshSelectedTasks(selectedApp.id);
       };
     } catch (err) {
       handleError(err, "Failed to refresh:");
