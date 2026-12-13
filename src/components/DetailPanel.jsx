@@ -66,7 +66,7 @@ const toDateInput = (d) => {
  * @param {Function} [props.onOpenSettings] - Go to user settings
  */
 export default function DetailPanel({
-  application,
+  application = null,
   tasks = [],
   onToggleTask,
   onAddTask,
@@ -125,6 +125,21 @@ export default function DetailPanel({
     return () => document.removeEventListener("keydown", closeOnEscape);
   }, [commentToDelete]);
 
+  async function getFollowUpSettings() {
+    const settings = await getReminderSettings();
+    const date = new Date(application.deadline ? application.deadline : sentDate);
+    const typeOfFollowUp = application.deadline ? settings.followUpAfterDeadline : settings.followUpAfterSent;
+    setFollowUpSettings(typeOfFollowUp);
+
+    const amount = typeOfFollowUp.amount;
+    const daysToAdd = typeOfFollowUp.unit === "weeks" ? amount * 7 : amount;
+
+    date.setDate(date.getDate() + daysToAdd);
+    setFollowUpTime(date.toLocaleDateString("en-GB", {
+      day: "numeric",
+      month: "short"
+    }));
+  }
   useEffect(() => {
     async function getFollowUpSettings() {
       const settings = await getReminderSettings();
@@ -142,7 +157,7 @@ export default function DetailPanel({
       }));
     }
     getFollowUpSettings();
-  }, [])
+  }, [application]);
 
   const editingSentDate = application != null && sentDateFor === application.id;
   const sentStep = tasks.find((t) => t.taskType === "submit");
@@ -466,39 +481,35 @@ export default function DetailPanel({
                       </span>
                     </label>
 
-                    {!readOnly && (
-                      <>
-                        {editingStepID === task.id && !isSubmit && !showAddStep ? (
-                          <span className="add-step-input-container">
-                            <span className="input-with-counter">
-                              <input
-                                type="text"
-                                className="add-step-input"
-                                placeholder="Step title..."
-                                value={newStepTitle}
-                                maxLength={60}
-                                onChange={(e) => setNewStepTitle(e.target.value)}
-                                onKeyDown={(e) => {if (e.key === "Enter") {handleSaveStepEdits(task.id)} else if (e.key === "Escape") {handleCancelEditStep()}}}
-                                onBlur={(e) => handleSaveStepEdits(task.id)}
-                                autoFocus
-                                disabled={readOnly}
-                                aria-invalid={taskError ? "true" : "false"}    
-                                aria-describedby={taskError ? "taskError" : undefined}
-                              />
-                              <span className="detail-muted detail-empty char-counter">
-                                {newStepTitle.length} / 60
-                              </span>
-                            </span>
-                            {taskError && (
-                              <p id="taskError" className="form-error">
-                                {taskError}
-                              </p>
-                            )}
+                    {editingStepID === task.id && !isSubmit && !showAddStep && !readOnly ? (
+                      <span className="add-step-input-container">
+                        <span className="input-with-counter">
+                          <input
+                            type="text"
+                            className="add-step-input"
+                            placeholder="Step title..."
+                            value={newStepTitle}
+                            maxLength={60}
+                            onChange={(e) => setNewStepTitle(e.target.value)}
+                            onKeyDown={(e) => {if (e.key === "Enter") {handleSaveStepEdits(task.id)} else if (e.key === "Escape") {handleCancelEditStep()}}}
+                            onBlur={(e) => handleSaveStepEdits(task.id)}
+                            autoFocus
+                            disabled={readOnly}
+                            aria-invalid={taskError ? "true" : "false"}    
+                            aria-describedby={taskError ? "taskError" : undefined}
+                          />
+                          <span className="detail-muted detail-empty char-counter">
+                            {newStepTitle.length} / 60
                           </span>
-                        ) : (
-                          <span className="step-text" onClick={(e) => {handleEditStep(e, task.title, task.id, !isSubmit && !readOnly)}}>{task.title}</span>
+                        </span>
+                        {taskError && (
+                          <p id="taskError" className="form-error">
+                            {taskError}
+                          </p>
                         )}
-                      </>
+                      </span>
+                    ) : (
+                      <span className="step-text" onClick={(e) => {handleEditStep(e, task.title, task.id, !isSubmit && !readOnly)}}>{task.title}</span>
                     )}
                     
                     <span className="step-meta">

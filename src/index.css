@@ -417,7 +417,7 @@ body {
   align-items: flex-start;
   gap: var(--space-3);
   border-bottom: 1px solid var(--line);
-  padding: var(--space-4) 0 var(--space-1) 0;
+  padding: var(--space-4) var(--space-3) var(--space-1) 0;
 }
 
 .step-item:first-child { padding-top: var(--space-1); }
@@ -435,7 +435,7 @@ body {
   cursor: pointer;
 }
 .step-box-area {
-  max-width: 44px; max-height: 44px; display: flex; justify-content: center; align-items: center; margin-top: -12px;
+  max-width: 44px; max-height: 44px; display: flex; justify-content: center; align-items: center; margin-top: calc(var(--space-2) * -1);
 }
 .step-box {
   position: relative;
@@ -450,9 +450,9 @@ body {
 .step-input:focus-visible + .step-label .step-box { box-shadow: var(--focus-ring); }
 .step-input:disabled + .step-label { cursor: default; }
 .step-text { flex: 1; overflow-wrap: anywhere; margin-top: -2px; margin-bottom: var(--space-3);}
-.step-meta { color: var(--muted); font-size: 13px; line-height: 18px; white-space: nowrap; margin-left: auto; margin-top: 2px; transform: translateX(var(--space-2)); }
-.step-meta-always { color: var(--muted); font-size: 13px; line-height: 18px; white-space: nowrap; margin: 2px var(--space-4); }
-.step-item .ghost-btn--delete {justify-content: center; margin-top: -12px;}
+.step-meta { color: var(--muted); font-size: 13px; line-height: 18px; white-space: nowrap; text-align: right; }
+.step-meta-always { color: var(--muted); font-size: 13px; line-height: 18px; white-space: nowrap; text-align: right; }
+.step-item .ghost-btn--delete {justify-content: center; margin-top: -15px; margin-right: calc(var(--space-3) * -1);}
 .step-item .add-step-input-container { margin-bottom: var(--space-3);}
 .step-item .add-step-input {margin-bottom: 0;}
 
@@ -1087,7 +1087,7 @@ html, body { overflow-x: hidden; }
    ============================================================ */
 
 /* "Change ›" next to the sent date */
-.step-change { font-size: 13px; line-height: 18px; text-decoration: underline; padding: 0; min-height: 0; }
+.step-change { font-size: 13px; line-height: 18px; padding: 0; min-height: 0; }
 
 /* Changing the sent date: box under "Application sent" */
 .sent-date-box {

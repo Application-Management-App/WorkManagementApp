@@ -32,7 +32,6 @@ export async function getApplications() {
 
   const results = await query.find();
 
-  console.log(results.length);
   return results.map(toPlainApplication);
 }
 

@@ -219,6 +219,9 @@ export default function DashboardPage({ user, onLogout }) {
       if (sharedList) {
         if (shared.some((list) => list.id === sharedList.id)) {
           setSharedApps(await getApplicationsInList(sharedList.id));
+          //update
+          const updated = sharedApps.find((sa) => sa.id === selectedApp.id);
+          if (updated) setSelectedApp(updated);
         } else {
           // The owner stopped sharing: leave the list instead of showing it empty
           handleLeaveShared();
@@ -226,6 +229,7 @@ export default function DashboardPage({ user, onLogout }) {
         }
       }
       if (selectedApp) await refreshSelectedTasks(selectedApp.id);
+      console.log("refresh");
     } catch (err) {
       handleError(err, "Failed to refresh:");
     }
@@ -508,11 +512,8 @@ export default function DashboardPage({ user, onLogout }) {
    */
   async function handleEditSubmit(data) {
     try {
-      console.log(data);
       await updateApplication(editingApp.id, data);
       const apps = await getApplications();
-
-      console.log(apps);
       setApplications(apps);
       await refreshReminders(apps);
       const updated = apps.find((a) => a.id === editingApp.id);
@@ -1020,7 +1021,7 @@ export default function DashboardPage({ user, onLogout }) {
                 application={app}
                 isSelected={selectedApp?.id === app.id}
                 onSelect={handleSelectApp}
-                showListName={!canListBeDeleted}
+                showListName={!canListBeDeleted && !sharedList}
               />
             ))) : (
               <p className="detail-muted detail-empty">This list is empty. Press "+ Add" to create an application</p>
