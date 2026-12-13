@@ -358,7 +358,7 @@ export default function DetailPanel({
             {`Follow up with ${application.company?.get("companyName")} on ${followUpTime}`}
           </h3>
           <span className="follow-up-box-meta">
-            <p className="detail-muted detail-empty">{`${followUpSettings?.amount} ${followUpSettings?.unit} after the deadline`}</p>
+            <p className="detail-muted detail-empty">{`${followUpSettings?.amount} ${followUpSettings?.unit} after ${application.deadline ? "the deadline" : "sending"}`}</p>
             <span className="detail-separator">·</span>
             <p className="detail-muted detail-empty">Change ›</p>
           </span>
