@@ -113,7 +113,9 @@ export default function DetailPanel({
 
   const [postingOpen, setPostingOpen] = useState(false);
 
-  if (!application) return null;
+  // The sent date comes from the "Application sent" step; the follow-up date depends on it
+  const sentStep = tasks.find((t) => t.taskType === "submit");
+  const sentDate = sentStep?.completedAt ?? null;
 
   // Escape closes the delete question
   useEffect(() => {
@@ -125,22 +127,9 @@ export default function DetailPanel({
     return () => document.removeEventListener("keydown", closeOnEscape);
   }, [commentToDelete]);
 
-  async function getFollowUpSettings() {
-    const settings = await getReminderSettings();
-    const date = new Date(application.deadline ? application.deadline : sentDate);
-    const typeOfFollowUp = application.deadline ? settings.followUpAfterDeadline : settings.followUpAfterSent;
-    setFollowUpSettings(typeOfFollowUp);
-
-    const amount = typeOfFollowUp.amount;
-    const daysToAdd = typeOfFollowUp.unit === "weeks" ? amount * 7 : amount;
-
-    date.setDate(date.getDate() + daysToAdd);
-    setFollowUpTime(date.toLocaleDateString("en-GB", {
-      day: "numeric",
-      month: "short"
-    }));
-  }
+  // Recalculate the follow-up date when the application or its sent date changes
   useEffect(() => {
+    if (!application) return;
     async function getFollowUpSettings() {
       const settings = await getReminderSettings();
       const date = new Date(application.deadline ? application.deadline : sentDate);
@@ -157,11 +146,12 @@ export default function DetailPanel({
       }));
     }
     getFollowUpSettings();
-  }, [application]);
+  }, [application, sentDate]);
 
-  const editingSentDate = application != null && sentDateFor === application.id;
-  const sentStep = tasks.find((t) => t.taskType === "submit");
-  const sentDate = sentStep?.completedAt ?? null;
+  // All hooks above run on every render; only now may the panel render nothing
+  if (!application) return null;
+
+  const editingSentDate = sentDateFor === application.id;
 
   function handleOpenFollowUp() {
     onOpenSettings();
@@ -376,7 +366,10 @@ export default function DetailPanel({
       )}
 
       <span className="collapsible-section-header" onClick={() => setDetailsCollapsed(!detailsCollapsed)}>
-        <h3 className="detail-section-title">Details</h3>
+        {/* The button makes the heading reachable with the keyboard; its click reaches the span */}
+        <h3 className="detail-section-title">
+          <button type="button" className="section-toggle" aria-expanded={!detailsCollapsed}>Details</button>
+        </h3>
       </span>
       {!detailsCollapsed && (
         <dl className="detail-list">
@@ -454,7 +447,10 @@ export default function DetailPanel({
       )}
       
       <span className="collapsible-section-header" onClick={() => setStepsCollapsed(!stepsCollapsed)}>
-        <h3 className="detail-section-title">Steps</h3>
+        {/* The button makes the heading reachable with the keyboard; its click reaches the span */}
+        <h3 className="detail-section-title">
+          <button type="button" className="section-toggle" aria-expanded={!stepsCollapsed}>Steps</button>
+        </h3>
       </span>
       {!stepsCollapsed && (
         <>    
@@ -509,7 +505,19 @@ export default function DetailPanel({
                         )}
                       </span>
                     ) : (
-                      <span className="step-text" onClick={(e) => {handleEditStep(e, task.title, task.id, !isSubmit && !readOnly)}}>{task.title}</span>
+                      !isSubmit && !readOnly ? (
+                        // A button, so the step can also be renamed with the keyboard
+                        <button
+                          type="button"
+                          className="step-text step-rename"
+                          onClick={(e) => handleEditStep(e, task.title, task.id)}
+                          aria-label={`Rename step ${task.title}`}
+                        >
+                          {task.title}
+                        </button>
+                      ) : (
+                        <span className="step-text">{task.title}</span>
+                      )
                     )}
                     
                     <span className="step-meta">
@@ -648,7 +656,9 @@ export default function DetailPanel({
       {showFeedback && (
         <>
           <span className="collapsible-section-header" onClick={() => setFeedbackCollapsed(!feedbackCollapsed)}>
-            <h3 className="detail-section-title">Feedback</h3>
+            <h3 className="detail-section-title">
+              <button type="button" className="section-toggle" aria-expanded={!feedbackCollapsed}>Feedback</button>
+            </h3>
           </span>
           {!feedbackCollapsed && (
             <>

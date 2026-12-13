@@ -399,6 +399,16 @@ body {
   border-top: none;
 }
 
+/* Buttons that look like plain text: the section headings and a step's name.
+   They are buttons so the keyboard and screen readers can use them. */
+.section-toggle,
+.step-rename {
+  background: none; border: 0; padding: 0; margin: 0;
+  font: inherit; color: inherit; text-align: left; cursor: pointer;
+}
+.section-toggle:focus-visible,
+.step-rename:focus-visible { outline: 2px solid var(--charcoal); outline-offset: 2px; border-radius: 4px; }
+
 /* Key-value grid for deadline, URL, notes */
 .detail-list    { display: grid; grid-template-columns: auto 1fr; gap: var(--space-2) var(--space-5); }
 .detail-list dt { color: var(--muted); white-space: nowrap; }
