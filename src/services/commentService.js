@@ -31,14 +31,15 @@ export async function getComments(applicationId) {
  */
 export async function addComment(applicationId, text) {
   const me = Parse.User.current();
-  const application = await new Parse.Query("Application").get(applicationId);
+  const application = await new Parse.Query("Application").include("list").get(applicationId);
+  const ownerId = application.get("list").get("owner").id;   // the owner sits on the list
 
   const Comment = Parse.Object.extend("Comment");
   const comment = new Comment();
   comment.set("text", text);
   comment.set("author", me);
   comment.set("application", application);
-  comment.setACL(commentAcl(application.getACL(), me.id, application.get("owner").id));
+  comment.setACL(commentAcl(application.getACL(), me.id, ownerId));
   await comment.save();
 }
 
