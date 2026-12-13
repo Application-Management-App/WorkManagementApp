@@ -981,7 +981,7 @@ export default function DashboardPage({ user, onLogout }) {
                     title: `Delete ${title}?`,
                     msg: `Deleting the list will not delete the ${visibleApps.length} applications inside it. They will be relocated to the "Unsorted" list`,
                     cancelBtnText: "Cancel",
-                    confirmBtnText: "Confirm"
+                    confirmBtnText: "Delete"
                   },
                   handleToggleShowOverlay(e, true, true)
                 )

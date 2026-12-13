@@ -113,7 +113,6 @@ body {
   padding-top: var(--space-6);
 }
 .overlay-options .btn {
-  border-radius: var(--radius-md);
   flex: 1;
 }
 
@@ -223,6 +222,8 @@ body {
 .btn-sm             { }
 /* Destructive actions are text buttons in red, not filled buttons */
 .btn-danger         { background: none; border: none; color: var(--red); text-decoration: underline; padding: 0 var(--space-2); }
+/* The button that deletes inside a confirmation: white like Cancel, with red text */
+.btn-delete         { color: var(--red); }
 @media (hover: hover) {
   .btn-danger:hover { box-shadow: none; color: var(--charcoal); }
 }

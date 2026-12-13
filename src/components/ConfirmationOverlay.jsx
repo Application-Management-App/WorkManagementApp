@@ -53,7 +53,7 @@ export default function ConfirmationOverlay({title, msg, cancelText, onCancel, c
           {onConfirm && (
             <button 
               ref={confirmBtnRef}
-              className="btn btn-primary confirm-action" 
+              className="btn btn-secondary btn-delete confirm-action" 
               onClick={onConfirm}
             >
               {confirmText}
