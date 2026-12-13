@@ -724,8 +724,13 @@ export default function DashboardPage({ user, onLogout }) {
   }
 
   function handleToggleShowOverlay(e, show) {
-    e.stopPropagation();
+    e?.stopPropagation();
     setShowOverlay(show);
+  }
+  function handleOverlayConfirm(e) {
+    handleToggleShowOverlay(e, false)
+    if (editingApp) { handleDeleteApplication(editingApp?.id); }
+    else { handleDeleteList(activeListId)}
   }
 
   const thisList = lists.find((list) => list.id === activeListId) ?? null;
@@ -813,11 +818,8 @@ export default function DashboardPage({ user, onLogout }) {
       cancelText={overlayData?.cancelBtnText}
       confirmText={overlayData?.confirmBtnText}
       onCancel={(e) => handleToggleShowOverlay(e, false)}
-      onConfirm={(e) => {
-        handleToggleShowOverlay(e, false)
-        if (editingApp) { handleDeleteApplication(editingApp?.id); }
-        else { handleDeleteList(activeListId)}
-      }}
+      onKeyDown={(e) => {e.key === "Enter" && handleOverlayConfirm(e), e.key === "Escape" && handleToggleShowOverlay(e, false)}}
+      onConfirm={(e) => {handleOverlayConfirm(e)}}
     />
   };
 
