@@ -72,7 +72,7 @@ function toPlainApplication(app) {
 export async function getApplicationsInList(listId) {
   const query = new Parse.Query("Application");
   query.equalTo("list", Parse.Object.extend("List").createWithoutData(listId));
-  query.include("list");
+  query.include(["list", "company", "contactPeople"]); // also fetch the company and contact person, as getApplications does
   query.descending("createdAt");
   const results = await query.find();
   return results.map(toPlainApplication);
