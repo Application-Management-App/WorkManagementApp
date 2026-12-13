@@ -232,11 +232,26 @@ export default function DashboardPage({ user, onLogout }) {
       }
 
       if (selectedApp) {
-        let updated = refreshedApps.find((a) => a.id === selectedApp?.id);  // Check if current app is in the list
-        if (!updated && sharedList) await handleOpenShared(sharedList); 
-        setSelectedApp(updated || null);
-        if (selectedApp) await refreshSelectedTasks(selectedApp.id);
-      };
+        // What is shown on the left right now: the shared list, or my own list
+        const visibleNow = sharedList ? refreshedApps : appsInList(refreshedApps, activeListId);
+        const updated = visibleNow.find((app) => app.id === selectedApp.id);
+        if (updated) {
+          setSelectedApp(updated);
+          await refreshSelectedTasks(updated.id);
+        } else {
+          // Moved out of this list or deleted: open the first one left, or none,
+          // and on mobile go back to the list instead of an empty screen
+          const next = visibleNow[0] ?? null;
+          setSelectedApp(next);
+          setMobileDetailOpen(false);
+          if (next) {
+            await refreshSelectedTasks(next.id);
+          } else {
+            setSelectedTasks([]);
+            setComments([]);
+          }
+        }
+      }
     } catch (err) {
       handleError(err, "Failed to refresh:");
     }
