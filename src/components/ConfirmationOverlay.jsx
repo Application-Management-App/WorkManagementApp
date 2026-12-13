@@ -1,4 +1,4 @@
-import { useRef, useId } from "react";
+import { useRef, useId, useEffect } from "react";
 import { moveFocus } from "../services/moveFocus";
 
 /**
@@ -20,6 +20,15 @@ export default function ConfirmationOverlay({title, msg, cancelText, onCancel, c
   const titleId = useId();
   const msgId = useId();
 
+  // Escape closes the question from anywhere, also when no button has focus (like the share card)
+  useEffect(() => {
+    function closeOnEscape(e) {
+      if (e.key === "Escape") onCancel(e);
+    }
+    document.addEventListener("keydown", closeOnEscape);
+    return () => document.removeEventListener("keydown", closeOnEscape);
+  }, [onCancel]);
+
   return (
     <div className="overlay-backdrop" onClick={(e) => {onCancel(e)}}>
       <div
@@ -34,7 +43,6 @@ export default function ConfirmationOverlay({title, msg, cancelText, onCancel, c
         <p id={msgId} className="text-label">{msg}</p>
 
         <div className="overlay-options" onKeyDown={(e) => {
-          e.key === "Escape" && onCancel(e),  
           moveFocus(e, [cancelBtnRef.current, confirmBtnRef.current], false)
         }}>
           {/* Cancel action */}
