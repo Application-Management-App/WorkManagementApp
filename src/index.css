@@ -326,6 +326,7 @@ body {
   align-items: flex-start;
   margin-top: var(--details-header-top-padding);
   margin-bottom: var(--space-4);
+  overflow-wrap: anywhere;
 }
 
 .detail-separator {
@@ -337,13 +338,29 @@ body {
   color: var(--border);
 }
 
+.follow-up-box {
+  width: 100%;
+  padding: var(--space-3) var(--space-3);
+  background-color: var(--check-tint);
+  gap: var(--space-1);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+}
+.follow-up-box h3 { text-align: left; font-size: 1rem; font-weight: 700; }
+.follow-up-box-meta {
+  display: flex;
+  flex-direction: row;
+}
+
 .detail-muted { color: var(--muted); font-size: 13px; line-height: 18px; }
 
 /* Status dropdown area */
 .detail-selectors {
   display: flex;
   gap: var(--space-4);
-  margin-bottom: var(--space-5);
+  margin-bottom: var(--space-4);
 }
 
 .detail-select-group       { flex: 1; }

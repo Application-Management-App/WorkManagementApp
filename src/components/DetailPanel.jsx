@@ -1,5 +1,6 @@
 import { Fragment, useState, useEffect } from "react";
 import tick from "../assets/tick.svg";
+import { getReminderSettings } from "../services/settingsService";
 
 /** All possible application statuses for the status dropdown */
 const STATUSES = ["saved", "applied", "interview", "accepted", "rejected", "inactive"];
@@ -62,6 +63,7 @@ const toDateInput = (d) => {
  * @param {Array<Object>} [props.lists] - The user's lists, for the list dropdown
  * @param {Function} [props.onListChange] - Move the application (appId, listId or null)
  * @param {Function} [props.onChangeSentDate] - Change the sent date (taskId, date)
+ * @param {Function} [props.onOpenSettings] - Go to user settings
  */
 export default function DetailPanel({
   application,
@@ -85,8 +87,17 @@ export default function DetailPanel({
   lists = [],
   onListChange,
   onChangeSentDate,
+  onOpenSettings
 }) {
   const [newStepTitle, setNewStepTitle] = useState("");
+  const [showAddStep, setShowAddStep] = useState(false);
+  const [editingStepID, setEditingStepID] = useState("");
+
+  const [taskError, setTaskError] = useState("");
+
+  const [followUpSettings, setFollowUpSettings] = useState({});
+  const [followUpTime, setFollowUpTime] = useState(null);
+
   // Changing the sent date (FR3.7): which application the box is open for,
   // its value and error. Opening another application closes the box.
   const [sentDateFor, setSentDateFor] = useState(null);
@@ -94,6 +105,15 @@ export default function DetailPanel({
   const [sentDateError, setSentDateError] = useState("");
   // The comment waiting for "Delete this feedback?" to be confirmed
   const [commentToDelete, setCommentToDelete] = useState(null);
+  const [newComment, setNewComment] = useState("");
+
+  const [detailsCollapsed, setDetailsCollapsed] = useState(false);
+  const [stepsCollapsed, setStepsCollapsed] = useState(false);
+  const [feedbackCollapsed, setFeedbackCollapsed] = useState(false);
+
+  const [postingOpen, setPostingOpen] = useState(false);
+
+  if (!application) return null;
 
   // Escape closes the delete question
   useEffect(() => {
@@ -105,9 +125,33 @@ export default function DetailPanel({
     return () => document.removeEventListener("keydown", closeOnEscape);
   }, [commentToDelete]);
 
+  useEffect(() => {
+    async function getFollowUpSettings() {
+      const settings = await getReminderSettings();
+      const date = new Date(application.deadline ? application.deadline : sentDate);
+      const typeOfFollowUp = application.deadline ? settings.followUpAfterDeadline : settings.followUpAfterSent;
+      setFollowUpSettings(typeOfFollowUp);
+
+      const amount = typeOfFollowUp.amount;
+      const daysToAdd = typeOfFollowUp.unit === "weeks" ? amount * 7 : amount;
+
+      date.setDate(date.getDate() + daysToAdd);
+      setFollowUpTime(date.toLocaleDateString("en-GB", {
+        day: "numeric",
+        month: "short"
+      }));
+    }
+    getFollowUpSettings();
+  }, [])
+
   const editingSentDate = application != null && sentDateFor === application.id;
   const sentStep = tasks.find((t) => t.taskType === "submit");
   const sentDate = sentStep?.completedAt ?? null;
+
+  function handleOpenFollowUp() {
+    onOpenSettings();
+    onBack();
+  }
 
   /** Open the box to change the sent date, filled in with the current one */
   function openSentDate() {
@@ -145,20 +189,6 @@ export default function DetailPanel({
     setCommentToDelete(null);
     await onDeleteComment(id);
   }
-  const [showAddStep, setShowAddStep] = useState(false);
-  const [editingStepID, setEditingStepID] = useState("");
-
-  const [taskError, setTaskError] = useState("");
-
-  const [newComment, setNewComment] = useState("");
-
-  const [detailsCollapsed, setDetailsCollapsed] = useState(false);
-  const [stepsCollapsed, setStepsCollapsed] = useState(false);
-  const [feedbackCollapsed, setFeedbackCollapsed] = useState(false);
-
-  const [postingOpen, setPostingOpen] = useState(false);
-
-  if (!application) return null;
 
   /**
    * 
@@ -192,7 +222,7 @@ export default function DetailPanel({
     setNewStepTitle("");
     setShowAddStep(false);
   }
-
+ 
   /**
    * Enter edit mode for the step
    * Edit mode only allows you to change the name of the step
@@ -317,13 +347,18 @@ export default function DetailPanel({
         </div>
       </div>
 
-      {application.deadline && (
-        <>
-          {/** Place reminder here */}
-        </>
+      {!readOnly && sentDate && (
+        <button className="follow-up-box" onClick={handleOpenFollowUp}>
+          <h3 className="">
+            {`Follow up with ${application.company?.get("companyName")} on ${followUpTime}`}
+          </h3>
+          <span className="follow-up-box-meta">
+            <p className="detail-muted detail-empty">{`${followUpSettings?.amount} ${followUpSettings?.unit} after the deadline`}</p>
+            <span className="detail-separator">·</span>
+            <p className="detail-muted detail-empty">Change ›</p>
+          </span>
+        </button>
       )}
-      
-
 
       <span className="collapsible-section-header" onClick={() => setDetailsCollapsed(!detailsCollapsed)}>
         <h3 className="detail-section-title">Details</h3>
@@ -431,59 +466,68 @@ export default function DetailPanel({
                       </span>
                     </label>
 
-                    {editingStepID === task.id && !isSubmit && !readOnly && !showAddStep ? (
-                      <span className="add-step-input-container">
-                        <span className="input-with-counter">
-                          <input
-                            type="text"
-                            className="add-step-input"
-                            placeholder="Step title..."
-                            value={newStepTitle}
-                            maxLength={60}
-                            onChange={(e) => setNewStepTitle(e.target.value)}
-                            onKeyDown={(e) => {if (e.key === "Enter") {handleSaveStepEdits(task.id)} else if (e.key === "Escape") {handleCancelEditStep()}}}
-                            onBlur={(e) => handleSaveStepEdits(task.id)}
-                            autoFocus
-                            aria-invalid={taskError ? "true" : "false"}    
-                            aria-describedby={taskError ? "taskError" : undefined}
-                          />
-                          <span className="detail-muted detail-empty char-counter">
-                            {newStepTitle.length} / 60
+                    {!readOnly && (
+                      <>
+                        {editingStepID === task.id && !isSubmit && !showAddStep ? (
+                          <span className="add-step-input-container">
+                            <span className="input-with-counter">
+                              <input
+                                type="text"
+                                className="add-step-input"
+                                placeholder="Step title..."
+                                value={newStepTitle}
+                                maxLength={60}
+                                onChange={(e) => setNewStepTitle(e.target.value)}
+                                onKeyDown={(e) => {if (e.key === "Enter") {handleSaveStepEdits(task.id)} else if (e.key === "Escape") {handleCancelEditStep()}}}
+                                onBlur={(e) => handleSaveStepEdits(task.id)}
+                                autoFocus
+                                disabled={readOnly}
+                                aria-invalid={taskError ? "true" : "false"}    
+                                aria-describedby={taskError ? "taskError" : undefined}
+                              />
+                              <span className="detail-muted detail-empty char-counter">
+                                {newStepTitle.length} / 60
+                              </span>
+                            </span>
+                            {taskError && (
+                              <p id="taskError" className="form-error">
+                                {taskError}
+                              </p>
+                            )}
                           </span>
-                        </span>
-                        {taskError && (
-                          <p id="taskError" className="form-error">
-                            {taskError}
-                          </p>
+                        ) : (
+                          <span className="step-text" onClick={(e) => {handleEditStep(e, task.title, task.id, !isSubmit && !readOnly)}}>{task.title}</span>
                         )}
-                      </span>
-                    ) : (
-                      <span className="step-text" onClick={(e) => {handleEditStep(e, task.title, task.id, !isSubmit && !readOnly)}}>{task.title}</span>
+                      </>
                     )}
                     
                     <span className="step-meta">
                       {done ? `${formatDate(task.completedAt)}` : ""}
                     </span>
-                    {!isSubmit && !readOnly ? (
-                      <button
-                        className="ghost-btn ghost-btn--delete"
-                        onClick={() => onDeleteTask(task.id)}
-                        aria-label={`Delete step ${task.title}`}
-                      >
-                        ×
-                      </button>
-                    ) : (
+                    {!readOnly && (
                       <>
-                        {done ? (
+                        {!isSubmit ? (
                           <button
-                            className="ghost-btn step-change"
-                            onClick={openSentDate}
-                            aria-label="Change the date the application was sent"
+                            className="ghost-btn ghost-btn--delete"
+                            onClick={() => onDeleteTask(task.id)}
+                            aria-label={`Delete step ${task.title}`}
                           >
-                            Change ›
+                            ×
                           </button>
                         ) : (
-                          <span className="step-meta-always">always here</span>
+                          <>
+                            {done ? (
+                              <button
+                                className="ghost-btn step-change"
+                                onClick={openSentDate}
+                                aria-label="Change the date the application was sent"
+                              >
+                                Change ›
+                              </button>
+                            ) : (
+                              <span className="step-meta-always">always here</span>
+                            )}
+                          </>
                         )}
                       </>
                     )}

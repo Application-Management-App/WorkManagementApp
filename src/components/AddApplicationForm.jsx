@@ -136,7 +136,7 @@ export default function AddApplicationForm({ initialData, onSubmit, onCancel, on
       deadline: deadline || null,
       notes: notes.trim(),
       postingText: postingText.trim(),
-      listId: listId ?? findUnsortedList().id,
+      listId: listId,
     });
   }
 

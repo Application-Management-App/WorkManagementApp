@@ -646,7 +646,6 @@ export default function DashboardPage({ user, onLogout }) {
    */
   async function handleFormSubmit(data) {
     try {
-      console.log(data);
       const created = await createApplication(data);
       await createApplicationSentStep(created.id);
       const apps = await getApplications();
@@ -806,6 +805,7 @@ export default function DashboardPage({ user, onLogout }) {
         onChangeSentDate={handleChangeSentDate}
         isOwner={sharedList === null}
         backLabel={title}
+        onOpenSettings={handleShowSettings}
       />
     );
   }

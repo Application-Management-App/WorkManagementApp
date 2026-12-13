@@ -32,6 +32,7 @@ export async function getApplications() {
 
   const results = await query.find();
 
+  console.log(results.length);
   return results.map(toPlainApplication);
 }
 
@@ -84,13 +85,14 @@ export async function getApplicationsInList(listId) {
  *
  * @param {Parse.Object} application - The Parse application object
  * @param {string|null} listId - Parse ID of the list, or null for Unsorted
+ * @returns
  */
-function setList(application, listId) {
-  if (listId) {
-    application.set("list", Parse.Object.extend("List").createWithoutData(listId));
-  } else {
-    application.set("list", findUnsortedList().id);   
-  }
+async function setList(application, listId) {
+  const unsortedList = await findUnsortedList();
+  const unsortedID = unsortedList.id;
+
+  const List = Parse.Object.extend("List");
+  application.set("list", List.createWithoutData(listId || unsortedID))
 }
 
 /**
