@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, useId } from "react";
 import { moveFocus } from "../services/moveFocus";
 
 /**
@@ -16,12 +16,22 @@ import { moveFocus } from "../services/moveFocus";
 export default function ConfirmationOverlay({title, msg, cancelText, onCancel, confirmText, onConfirm}) {
   const cancelBtnRef = useRef(null);
   const confirmBtnRef = useRef(null);
+  // Ids that tell screen readers which text is the question and which the explanation
+  const titleId = useId();
+  const msgId = useId();
 
   return (
     <div className="overlay-backdrop" onClick={(e) => {onCancel(e)}}>
-      <div className="overlay-panel" onClick={(e) => e.stopPropagation()}>
-        <h3 className="section-title text-overlay-title">{title}</h3>
-        <p className="text-label">{msg}</p>
+      <div
+        className="overlay-panel"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        aria-describedby={msgId}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <h3 id={titleId} className="section-title text-overlay-title">{title}</h3>
+        <p id={msgId} className="text-label">{msg}</p>
 
         <div className="overlay-options" onKeyDown={(e) => {
           e.key === "Escape" && onCancel(e),  
@@ -33,6 +43,7 @@ export default function ConfirmationOverlay({title, msg, cancelText, onCancel, c
               ref={cancelBtnRef}
               className="btn btn-secondary cancel-action" 
               onClick={onCancel}
+              autoFocus // Start on the safe choice, so Enter does not delete
             >
               {cancelText}
             </button>
@@ -44,7 +55,6 @@ export default function ConfirmationOverlay({title, msg, cancelText, onCancel, c
               ref={confirmBtnRef}
               className="btn btn-primary confirm-action" 
               onClick={onConfirm}
-              autoFocus
             >
               {confirmText}
             </button>
