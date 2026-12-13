@@ -1,26 +1,55 @@
-import { useState, useEffect } from "react";
+import { useRef } from "react";
+import { moveFocus } from "../services/moveFocus";
 
 /**
  * 
  * @param {string} title
  * @param {string} message 
  * @param {string} cancelText     // Text on button to cancel
+ * @param {Function} onCancel
  * @param {string} confirmText    // Text on button to confirm
  * @param {Function} onConfirm
- * @param {Function} onCancel
+ * @param {string} secondaryConfirmText    // Text on the secondary confirm btn
+ * @param {Function} onSecondaryConfirm
  * @returns 
  */
-export default function ConfirmationOverlay({title, msg, cancelText, confirmText, onConfirm, onCancel}) {
-  
+export default function ConfirmationOverlay({title, msg, cancelText, onCancel, confirmText, onConfirm}) {
+  const cancelBtnRef = useRef(null);
+  const confirmBtnRef = useRef(null);
+
   return (
     <div className="overlay-backdrop" onClick={(e) => {onCancel(e)}}>
       <div className="overlay-panel" onClick={(e) => e.stopPropagation()}>
         <h3 className="section-title text-overlay-title">{title}</h3>
         <p className="text-label">{msg}</p>
 
-        <div className="overlay-options">
-          <button className="btn btn-secondary cancel-action" onClick={onCancel}>{cancelText}</button>
-          <button className="btn btn-primary confirm-action" onClick={onConfirm}>{confirmText}</button>
+        <div className="overlay-options" onKeyDown={(e) => {
+          e.key === "Escape" && onCancel(e),  
+          moveFocus(e, [cancelBtnRef.current, confirmBtnRef.current], false)
+        }}>
+          {/* Cancel action */}
+          {onCancel && (
+            <button
+              ref={cancelBtnRef}
+              className="btn btn-secondary cancel-action" 
+              onClick={onCancel}
+            >
+              {cancelText}
+            </button>
+          )}
+
+          {/* Confirm action */}
+          {onConfirm && (
+            <button 
+              ref={confirmBtnRef}
+              className="btn btn-primary confirm-action" 
+              onClick={onConfirm}
+              autoFocus
+            >
+              {confirmText}
+            </button>
+          )}
+          
         </div>
       </div>
     </div>

@@ -818,7 +818,6 @@ export default function DashboardPage({ user, onLogout }) {
       cancelText={overlayData?.cancelBtnText}
       confirmText={overlayData?.confirmBtnText}
       onCancel={(e) => handleToggleShowOverlay(e, false)}
-      onKeyDown={(e) => {e.key === "Enter" && handleOverlayConfirm(e), e.key === "Escape" && handleToggleShowOverlay(e, false)}}
       onConfirm={(e) => {handleOverlayConfirm(e)}}
     />
   };
