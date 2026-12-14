@@ -88,27 +88,19 @@ export async function createList(name, isDefault = false) {
  * @param {string} listId - Parse object ID of the list to delete
  */
 export async function deleteList(listId) {
-  // Find and move all applications
-  const Application = Parse.Object.extend("Application");
-  const appQuery = new Parse.Query(Application);
-  appQuery.equalTo("list", listId);
-  const applications = await appQuery.find();
+  const list = await new Parse.Query("List").get(listId);
 
+  // Stop sharing first, so the applications lose the members' read access
+  const members = await getMembers(listId);
+  await Promise.all(members.map((m) => stopSharing(listId, m.userId)));
+
+  // Move all applications to Unsorted (the list is a pointer, not an id string)
+  const applications = await new Parse.Query("Application").equalTo("list", list).find();
   if (applications.length > 0) {
-    const unsortedList = findUnsortedList();
-    applications.forEach((app) => {
-      app.set("list", unsortedList.id);
-    })
+    const unsortedList = await findUnsortedList();
+    applications.forEach((app) => app.set("list", unsortedList));
     await Parse.Object.saveAll(applications);
   }
-
-  // Delete list
-  const List = Parse.Object.extend("List");
-  const listQuery = new Parse.Query(List);
-  const list = await listQuery.get(listId);
-
-  const members = await getMembers(listId);
-  await Promise.all(members.map((m) => stopSharing(listId, m.userId)));   // Stop sharing list with everyone
 
   await list.destroy();
 }

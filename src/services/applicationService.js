@@ -114,7 +114,7 @@ export async function createApplication(data) {
   application.set("postingText", data.postingText || "");
   if (data.deadline) application.set("deadline", new Date(data.deadline));
   application.set("status", "saved");
-  setList(application, data.listId);
+  await setList(application, data.listId);
 
   // The company & contact person classes
   // Check if any existing company or contact person matches the data
@@ -217,7 +217,7 @@ export async function updateApplication(applicationId, data) {
   if (data.notes !== undefined) application.set("notes", data.notes);
   if (data.postingText !== undefined) application.set("postingText", data.postingText);
   if (data.listId !== undefined) {
-    setList(application, data.listId);
+    await setList(application, data.listId);
     // Moving to another list changes who may read it, for its steps too
     const acl = await aclForList(data.listId);
     application.setACL(acl);
